@@ -57,7 +57,7 @@ jobs:
           EOF
 
       - name: Upload proof status report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lion-proof-report
           path: lion_proof_report.md
@@ -141,7 +141,7 @@ jobs:
           fi
 
       - name: Upload completion report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: proof-completion-report
           path: proof_completion_report.md
