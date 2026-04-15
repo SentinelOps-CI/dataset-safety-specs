@@ -1,0 +1,4 @@
+-r requirements.txt
+pre-commit
+pip-audit
+pytest-cov

@@ -5,7 +5,7 @@ Auto-generated Python guards from Lean predicates for dataset safety verificatio
 ## Installation
 
 ```bash
-pip install ds-guard
+pip install -e .
 ```
 
 ## Usage
@@ -32,6 +32,19 @@ if coppa_guard(row):
 - `coppa_guard`: Detects COPPA violations (age < 13)
 - `gdpr_guard`: Detects GDPR special categories
 
+## Runtime Server
+
+Generated package includes an operational server entrypoint:
+
+```bash
+python -m ds_guard.server
+```
+
+Endpoints:
+- `/health`
+- `/ready`
+- `/metrics`
+
 ## Development
 
 ```bash
@@ -42,6 +55,6 @@ python -m pytest tests/
 ## Publishing
 
 ```bash
-python setup.py sdist bdist_wheel
+python -m build --sdist --wheel
 twine upload dist/*
 ```

@@ -4,6 +4,15 @@
 
 This document tracks identified risks, mitigation strategies, and associated TODOs/tickets for the Dataset Safety Specifications framework.
 
+## Current Context
+
+The repository now enforces strict CI and proof/security gating with Lean-first extraction.
+Risk tracking should prioritize:
+- replacing temporary assumptions/axioms in proof-critical modules
+- dynamic shape support in formal and parser-integrated paths
+- compliance detection robustness and measurable recall/precision
+- operational hardening for large-scale runtime deployments
+
 ## Risk Categories
 
 ### 1. Technical Risks
@@ -37,7 +46,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 #### RISK-002: Edge-Case PHI Detection
 
@@ -74,7 +83,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 #### RISK-003: ETL Throughput Performance
 
@@ -110,7 +119,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 ### 2. Compliance Risks
 
@@ -148,7 +157,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 #### RISK-005: Audit Trail Completeness
 
@@ -184,7 +193,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 ### 3. Integration Risks
 
@@ -222,7 +231,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 #### RISK-007: SentinelOps Schema Compliance
 
@@ -259,7 +268,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 ### 4. DeepSeek Touch-points
 
@@ -293,7 +302,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 #### RISK-009: Public ONNX Node Name Extraction
 
@@ -325,7 +334,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 #### RISK-010: Lion Proof Gating in CI
 
@@ -357,7 +366,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
 
 **Status**: OPEN  
 **Assigned**: TBD  
-**Due Date**: 2025-Q3
+**Due Date**: 2026-Q3
 
 ## Risk Monitoring
 
@@ -436,6 +445,7 @@ This document tracks identified risks, mitigation strategies, and associated TOD
    - Assign owners to critical and high risks
    - Begin work on RISK-002 (Edge-Case PHI Detection)
    - Start RISK-005 (Audit Trail Completeness)
+   - Create milestone plan to retire temporary optimizer proof assumptions
 
 2. **Short-term**:
 

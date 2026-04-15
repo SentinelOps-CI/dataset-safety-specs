@@ -1,0 +1,6 @@
+* @SentinelOps-CI/core-maintainers
+
+/.github/ @SentinelOps-CI/platform
+/src/ @SentinelOps-CI/formal-verification
+/python/ @SentinelOps-CI/runtime-safety
+/extracted/ @SentinelOps-CI/runtime-safety

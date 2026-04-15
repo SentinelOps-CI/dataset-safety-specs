@@ -149,8 +149,8 @@ class ONNXNodeNameExtractor:
         if self._is_valid_name(op_type_name):
             return op_type_name
 
-        # Strategy 4: Use op_type with hash
-        name_hash = hashlib.md5(original_name.encode()).hexdigest()[:8]
+        # Strategy 4: Use op_type with deterministic SHA-256 suffix
+        name_hash = hashlib.sha256(original_name.encode()).hexdigest()[:8]
         hash_name = f"{op_type}_{name_hash}"
         if self._is_valid_name(hash_name):
             return hash_name

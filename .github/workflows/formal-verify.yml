@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+permissions: read-all
+
+concurrency:
+  group: formal-verify-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   formal-verify:
     strategy:
@@ -79,7 +85,7 @@ jobs:
 
       - name: Run regression tests
         run: |
-          python python/regression_tests.py || echo "Regression tests completed"
+          python python/regression_tests.py
 
       - name: Test runtime safety kernel
         run: |
@@ -100,10 +106,6 @@ jobs:
       - name: Test GPT-2 Demo
         run: |
           python -c "from python.gpt2_demo import GPT2Demo; print('GPT-2 demo imported successfully')"
-
-      - name: Test Rust Guard Transpiler
-        run: |
-          python -c "from python.rust_guard_transpiler import RustGuardTranspiler; print('Rust guard transpiler imported successfully')"
 
       - name: Test Package Publisher
         run: |

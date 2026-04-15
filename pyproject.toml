@@ -64,7 +64,12 @@ warn_unreachable = true
 strict_equality = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["python", "extracted/python/tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"] 
+markers = [
+    "unit: fast deterministic tests",
+    "integration: external dependency or filesystem heavy tests",
+    "slow: long-running tests",
+]

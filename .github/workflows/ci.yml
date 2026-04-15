@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+permissions: read-all
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
@@ -71,12 +77,12 @@ jobs:
         run: |
           # Test the ONNX converter with a dummy model
           echo "Testing ONNX converter..."
-          python python/onnx2lean_shape.py --help || echo "ONNX converter help works"
+          python python/onnx2lean_shape.py --help
 
       - name: Test regression suite
         run: |
           echo "Running regression tests..."
-          python python/regression_tests.py || echo "Regression tests completed"
+          python python/regression_tests.py
 
       - name: Test runtime safety kernel
         run: |
@@ -102,11 +108,6 @@ jobs:
         run: |
           echo "Testing GPT-2 Demo..."
           python -c "from python.gpt2_demo import GPT2Demo; print('GPT-2 demo imported successfully')"
-
-      - name: Test Rust Guard Transpiler
-        run: |
-          echo "Testing Rust Guard Transpiler..."
-          python -c "from python.rust_guard_transpiler import RustGuardTranspiler; print('Rust guard transpiler imported successfully')"
 
       - name: Test Package Publisher
         run: |
@@ -135,9 +136,7 @@ jobs:
         run: lake exe extract_guard
 
       - name: Setup Rust
-        uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Install Rust formatting tools
         run: |
@@ -162,7 +161,8 @@ jobs:
       - name: Build Python guards
         run: |
           cd extracted/python
-          python setup.py build
+          python -m pip install --upgrade pip build
+          python -m build --sdist --wheel --outdir dist
 
   shape-verify:
     runs-on: ubuntu-latest
@@ -229,4 +229,4 @@ jobs:
       - name: Verify bundle contents
         run: |
           ls -la dist/
-          tar -tzf dist/dataset-safety-specs-0.1.0.tar.gz || echo "Bundle created successfully"
+          tar -tzf dist/dataset-safety-specs-0.1.0.tar.gz

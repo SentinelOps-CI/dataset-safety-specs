@@ -47,3 +47,13 @@ cargo test
 ```bash
 cargo publish
 ```
+
+## Source of Truth
+
+This crate is generated from Lean specifications via:
+
+```bash
+lake exe extract_guard
+```
+
+Do not hand-edit generated Rust guard logic without corresponding Lean-source updates.

@@ -6,11 +6,10 @@ Handles Parquet/CSV file operations with proofhash metadata for lineage tracking
 
 import hashlib
 import json
-import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 import pandas as pd
-from .__init__ import Row, lean_guarded
+from .core import Row, lean_guarded
 
 
 class ProofHashMetadata:
@@ -100,42 +99,42 @@ def load_with_proofhash(
 
 def dataframe_to_rows(df: pd.DataFrame) -> List[Row]:
     """Convert DataFrame to list of Row objects for guard checking."""
-    rows = []
-    for _, row in df.iterrows():
-        # Extract PHI fields (assuming columns with 'phi' in name)
-        phi_fields = []
-        for col in df.columns:
-            if "phi" in col.lower() and pd.notna(row[col]):
-                phi_fields.append(str(row[col]))
+    phi_cols = [col for col in df.columns if "phi" in col.lower()]
+    gdpr_cols = [col for col in df.columns if "gdpr" in col.lower()]
+    custom_cols = [
+        col
+        for col in df.columns
+        if col != "age" and "phi" not in col.lower() and "gdpr" not in col.lower()
+    ]
 
-        # Extract age field (assuming 'age' column)
-        age = None
-        if "age" in df.columns and pd.notna(row["age"]):
-            age = int(row["age"])
+    phi_values = (
+        df[phi_cols].where(pd.notna(df[phi_cols]), None).values.tolist() if phi_cols else []
+    )
+    gdpr_values = (
+        df[gdpr_cols].where(pd.notna(df[gdpr_cols]), None).values.tolist()
+        if gdpr_cols
+        else []
+    )
+    custom_values = (
+        df[custom_cols].where(pd.notna(df[custom_cols]), None).values.tolist()
+        if custom_cols
+        else []
+    )
+    ages = df["age"].where(pd.notna(df["age"]), None).tolist() if "age" in df.columns else []
 
-        # Extract GDPR special categories (assuming 'gdpr' columns)
-        gdpr_fields = []
-        for col in df.columns:
-            if "gdpr" in col.lower() and pd.notna(row[col]):
-                gdpr_fields.append(str(row[col]))
+    rows: List[Row] = []
+    for idx in range(len(df)):
+        phi_fields = [str(v) for v in (phi_values[idx] if phi_cols else []) if v is not None]
+        gdpr_fields = [str(v) for v in (gdpr_values[idx] if gdpr_cols else []) if v is not None]
+        custom_fields = [
+            (custom_cols[col_idx], str(value))
+            for col_idx, value in enumerate(custom_values[idx] if custom_cols else [])
+            if value is not None
+        ]
+        age_value = ages[idx] if ages else None
+        age = int(age_value) if age_value is not None else None
 
-        # Extract custom fields
-        custom_fields = []
-        for col in df.columns:
-            if col not in ["age"] and not any(
-                x in col.lower() for x in ["phi", "gdpr"]
-            ):
-                if pd.notna(row[col]):
-                    custom_fields.append((col, str(row[col])))
-
-        rows.append(
-            Row(
-                phi=phi_fields,
-                age=age,
-                gdpr_special=gdpr_fields,
-                custom_fields=custom_fields,
-            )
-        )
+        rows.append(Row(phi=phi_fields, age=age, gdpr_special=gdpr_fields, custom_fields=custom_fields))
 
     return rows
 
@@ -195,10 +194,11 @@ def create_proofhash_metadata(
     df: pd.DataFrame, transform_name: str, guard_policy: str = "compliance"
 ) -> ProofHashMetadata:
     """Create proofhash metadata for a DataFrame and transform."""
-    # Create a hash of the DataFrame content and transform parameters
-    content_hash = hashlib.sha256(
-        df.to_json(orient="records", sort_keys=True).encode()
-    ).hexdigest()
+    # Stable hash over rows without materializing one large JSON payload.
+    hasher = hashlib.sha256()
+    for row in df.itertuples(index=False, name=None):
+        hasher.update(json.dumps(row, sort_keys=True, default=str).encode())
+    content_hash = hasher.hexdigest()
 
     transform_hash = hashlib.sha256(
         json.dumps(

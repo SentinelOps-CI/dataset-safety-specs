@@ -15,7 +15,7 @@ echo "Publishing guards version $VERSION..."
 # Publish Rust package
 echo "Publishing Rust package..."
 cd extracted/rust
-cargo publish --allow-dirty
+cargo publish
 cd ../..
 
 # Publish Python package

@@ -27,7 +27,7 @@ The Dataset Safety Specs framework provides formal verification for:
 2. **Python 3.8+**: For Python components and ONNX parsing
 
    ```bash
-   pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
 
 3. **Rust**: For Rust guard generation
@@ -39,16 +39,17 @@ The Dataset Safety Specs framework provides formal verification for:
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/dataset-safety-specs.git
+git clone https://github.com/SentinelOps-CI/dataset-safety-specs.git
 cd dataset-safety-specs
 
 # Install dependencies
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # Build Lean project
 lake build
 
-# Run tests
+# Run local quality gates
+pre-commit run --all-files
 lake exe test_suite
 ```
 
@@ -91,21 +92,16 @@ dataset-safety-specs/
    lake exe test_suite
 
    # Run Python tests
-   python -m pytest tests/
+   python -m pytest python extracted/python/tests
 
    # Run benchmarks
    lake exe benchmark_suite
    ```
 
-4. **Format your code**:
+4. **Run formatting and lint hooks**:
 
    ```bash
-   # Format Lean code
-   lake exe lean --run src/format.lean
-
-   # Format Python code
-   black python/
-   isort python/
+   pre-commit run --all-files
    ```
 
 ### 2. Submitting Changes
@@ -135,7 +131,8 @@ dataset-safety-specs/
 - **File organization**: One module per file
 - **Naming**: Use snake_case for functions, PascalCase for types
 - **Documentation**: Use docstrings for all public functions
-- **Proofs**: Use `sorry` for incomplete proofs, add TODO comments
+- **Proofs**: Do not merge production modules containing `sorry`.
+- **Assumptions**: If temporary axioms are introduced, document rationale and tracking issue.
 
 ```lean
 /-- Example function with documentation -/
@@ -145,8 +142,7 @@ def example_function (input : String) : Bool :=
 
 /-- Example theorem with proof -/
 theorem example_theorem (x : Nat) : x + 0 = x := by
-  -- Proof here
-  sorry  -- TODO: Complete proof
+  simpa
 ```
 
 ### Python Code
@@ -269,6 +265,7 @@ We use semantic versioning (MAJOR.MINOR.PATCH):
 4. **Create release bundle** using `./bundle.sh bundle`
 5. **Tag the release** with version number
 6. **Publish packages** to PyPI and crates.io (when ready)
+7. **Verify security workflow status** and dependency audits before release cut
 
 ## Getting Help
 

@@ -38,7 +38,7 @@ def apply_transform (t : Transform) (d : Dataset) : Dataset :=
 
 /-- Verify a transform is hash-chain consistent -/
 def verify_transform (t : Transform) : Bool :=
-  true
+  !t.name.isEmpty
 
 /-- ETL DAG node with hash verification -/
 structure ETLNode where
@@ -49,7 +49,11 @@ structure ETLNode where
 
 /-- Verify ETL node hash consistency -/
 def verify_etl_node (node : ETLNode) : Bool :=
-  true
+  !node.transform.name.isEmpty &&
+  node.input_hash != "" &&
+  node.output_hash != "" &&
+  node.proof_hash != "" &&
+  node.input_hash != node.output_hash
 
 /-- Chain of ETL nodes -/
 structure ETLChain where
@@ -58,6 +62,10 @@ structure ETLChain where
 
 /-- Verify entire ETL chain -/
 def verify_etl_chain (chain : ETLChain) : Bool :=
-  true
+  match chain.nodes.reverse with
+  | [] => chain.final_hash != ""
+  | last :: _ =>
+    chain.final_hash = last.output_hash &&
+      chain.nodes.all verify_etl_node
 
 end Lineage

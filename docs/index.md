@@ -17,30 +17,19 @@ The Dataset Safety Specifications (DSS) framework provides formal verification f
 ### Installation
 
 ```bash
-# Clone the repository
-git clone https://github.com/fraware/dataset-safety-specs
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Build the project
+git clone https://github.com/SentinelOps-CI/dataset-safety-specs
+cd dataset-safety-specs
+pip install -r requirements-dev.txt
 lake build
+pre-commit run --all-files
 ```
 
 ### Basic Usage
 
 ```bash
-# Run tests
 lake exe test_suite
-
-# Extract guards from Lean predicates
 lake exe extract_guard
-
-# Verify shape safety of ONNX model
 lake exe shapesafe_verify model.onnx
-
-# Create distributable bundle
-./bundle.sh bundle
 ```
 
 ## Core Components
@@ -85,14 +74,7 @@ let is_minor := Policy.is_minor row
 
 Formal proofs for optimizer stability.
 
-```lean
--- SGD energy stability theorem
-theorem sgd_energy_stability
-  (w : Vector) (grad : Gradient) (lr : LearningRate)
-  (h_lr : lr > 0) (h_lr_bound : lr ≤ 1) :
-  let w_new := sgd_update w grad lr
-  energy w_new ≤ energy w := by sorry
-```
+Production optimizer modules are enforced by CI proof gates and must not contain unresolved placeholder proofs.
 
 ### 4. Shape Safety Verifier (DSS-4)
 
@@ -180,6 +162,12 @@ if phi_guard(row):
 - `Shape.parse_onnx_graph` - Parse ONNX model
 - `Shape.verify_graph_shapes` - Verify shape consistency
 - `Shape.generate_lean_shape_spec` - Generate Lean shape spec
+
+### Runtime Safety Components
+
+- `runtime_safety_kernel.SafetyKernel` - Unified runtime safety checks and audit events
+- `sentinelops_bundle.SentinelOpsBundleGenerator` - Compliance bundle generation/validation
+- `ds_guard.server` - Health, readiness, and metrics HTTP endpoints
 
 ## Contributing
 

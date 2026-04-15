@@ -17,6 +17,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 import hashlib
 import threading
+from collections import deque
 from contextlib import contextmanager
 
 from .ds_guard import (
@@ -67,6 +68,8 @@ class RuntimeConfig:
     compliance_level: str = "strict"  # "strict", "moderate", "permissive"
     max_processing_time: float = 30.0  # seconds
     memory_limit_mb: int = 1024
+    max_event_buffer: int = 5000
+    event_sink_path: Optional[str] = None
 
 
 class SafetyKernel:
@@ -75,7 +78,7 @@ class SafetyKernel:
     def __init__(self, config: RuntimeConfig):
         self.config = config
         self.logger = logging.getLogger("SafetyKernel")
-        self.events: List[SafetyEvent] = []
+        self.events = deque(maxlen=max(1, config.max_event_buffer))
         self.model_assets: Dict[str, ModelAsset] = {}
         self.processing_stats = {
             "total_checks": 0,
@@ -155,13 +158,13 @@ class SafetyKernel:
             if not model_path.exists():
                 return False
 
-            # Calculate hash
-            hash_md5 = hashlib.md5()
+            # Calculate hash using SHA-256 for integrity checks
+            hash_sha256 = hashlib.sha256()
             with open(model_path, "rb") as f:
                 for chunk in iter(lambda: f.read(4096), b""):
-                    hash_md5.update(chunk)
+                    hash_sha256.update(chunk)
 
-            calculated_hash = hash_md5.hexdigest()
+            calculated_hash = hash_sha256.hexdigest()
             return calculated_hash == asset.safety_hash
         except Exception as e:
             self.logger.error(f"Hash verification failed: {e}")
@@ -243,41 +246,33 @@ class SafetyKernel:
         else:
             rows = data
 
-        # Check PHI violations
-        if self.config.enable_phi_checking:
-            phi_violations = [i for i, row in enumerate(rows) if phi_guard(row)]
-            if phi_violations:
-                violations.append(
-                    {
-                        "type": "phi",
-                        "indices": phi_violations,
-                        "count": len(phi_violations),
-                    }
-                )
+        phi_violations: List[int] = []
+        coppa_violations: List[int] = []
+        gdpr_violations: List[int] = []
+        for idx, row in enumerate(rows):
+            if self.config.enable_phi_checking and phi_guard(row):
+                phi_violations.append(idx)
+            if self.config.enable_coppa_checking and coppa_guard(row):
+                coppa_violations.append(idx)
+            if self.config.enable_gdpr_checking and gdpr_guard(row):
+                gdpr_violations.append(idx)
 
-        # Check COPPA violations
-        if self.config.enable_coppa_checking:
-            coppa_violations = [i for i, row in enumerate(rows) if coppa_guard(row)]
-            if coppa_violations:
-                violations.append(
-                    {
-                        "type": "coppa",
-                        "indices": coppa_violations,
-                        "count": len(coppa_violations),
-                    }
-                )
-
-        # Check GDPR violations
-        if self.config.enable_gdpr_checking:
-            gdpr_violations = [i for i, row in enumerate(rows) if gdpr_guard(row)]
-            if gdpr_violations:
-                violations.append(
-                    {
-                        "type": "gdpr",
-                        "indices": gdpr_violations,
-                        "count": len(gdpr_violations),
-                    }
-                )
+        if phi_violations:
+            violations.append(
+                {"type": "phi", "indices": phi_violations, "count": len(phi_violations)}
+            )
+        if coppa_violations:
+            violations.append(
+                {
+                    "type": "coppa",
+                    "indices": coppa_violations,
+                    "count": len(coppa_violations),
+                }
+            )
+        if gdpr_violations:
+            violations.append(
+                {"type": "gdpr", "indices": gdpr_violations, "count": len(gdpr_violations)}
+            )
 
         processing_time = time.time() - start_time
 
@@ -317,7 +312,7 @@ class SafetyKernel:
         with self._lock:
             return {
                 "timestamp": time.time(),
-                "events": [asdict(event) for event in self.events],
+                "events": [asdict(event) for event in list(self.events)],
                 "model_assets": {
                     name: asdict(asset) for name, asset in self.model_assets.items()
                 },
@@ -362,6 +357,11 @@ class SafetyKernel:
 
         with self._lock:
             self.events.append(event)
+            if self.config.event_sink_path:
+                sink_path = Path(self.config.event_sink_path)
+                sink_path.parent.mkdir(parents=True, exist_ok=True)
+                with open(sink_path, "a", encoding="utf-8") as sink:
+                    sink.write(json.dumps(asdict(event)) + "\n")
 
         # Log to standard logging
         log_level = getattr(logging, severity.upper(), logging.INFO)
@@ -388,7 +388,7 @@ class SafetyKernel:
                 "events_count": len(self.events),
                 "recent_violations": [
                     event
-                    for event in self.events[-10:]  # Last 10 events
+                    for event in list(self.events)[-10:]  # Last 10 events
                     if "violation" in event.event_type.lower()
                 ],
             }

@@ -59,8 +59,10 @@ def parse_onnx_graph (filepath : String) : IO ONNXParseResult := do
   IO.println "  Using real ONNX parser with protobuf"
 
   -- Call Python parser
-  let cmd := s!"python python/real_onnx_parser.py {filepath}"
-  let result ← IO.Process.run { cmd := cmd, args := #[] }
+  let result ← IO.Process.output {
+    cmd := "python"
+    args := #["python/real_onnx_parser.py", filepath]
+  }
 
   if result.exitCode = 0 then
     IO.println "✓ ONNX parsing successful"
@@ -110,8 +112,10 @@ def parse_pytorch_fx_graph (filepath : String) : IO ONNXParseResult := do
   IO.println "  Using real PyTorch FX parser"
 
   -- Call Python parser
-  let cmd := s!"python python/pytorch_fx_parser.py {filepath}"
-  let result ← IO.Process.run { cmd := cmd, args := #[] }
+  let result ← IO.Process.output {
+    cmd := "python"
+    args := #["python/pytorch_fx_parser.py", filepath]
+  }
 
   if result.exitCode = 0 then
     IO.println "✓ PyTorch FX parsing successful"

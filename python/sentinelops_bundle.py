@@ -122,11 +122,10 @@ class SentinelOpsBundleGenerator:
     def _generate_safety_guarantees(self, df: pd.DataFrame) -> Dict[str, bool]:
         """Generate safety guarantees for the dataset."""
         rows = dataframe_to_rows(df)
-
-        # Check for violations
-        phi_violations = sum(1 for row in rows if phi_guard(row))
-        coppa_violations = sum(1 for row in rows if coppa_guard(row))
-        gdpr_violations = sum(1 for row in rows if gdpr_guard(row))
+        counts = self._scan_policy_violations(rows)
+        phi_violations = counts["phi"]
+        coppa_violations = counts["coppa"]
+        gdpr_violations = counts["gdpr"]
 
         return {
             "lineage_proof": True,  # Always true if we have proofhash
@@ -144,23 +143,10 @@ class SentinelOpsBundleGenerator:
         """Generate performance metrics for the dataset."""
         start_time = time.time()
 
-        # Measure processing time for various operations
         rows = dataframe_to_rows(df)
-
-        # PHI detection time
-        phi_start = time.time()
-        phi_count = sum(1 for row in rows if phi_guard(row))
-        phi_time = time.time() - phi_start
-
-        # COPPA detection time
-        coppa_start = time.time()
-        coppa_count = sum(1 for row in rows if coppa_guard(row))
-        coppa_time = time.time() - coppa_start
-
-        # GDPR detection time
-        gdpr_start = time.time()
-        gdpr_count = sum(1 for row in rows if gdpr_guard(row))
-        gdpr_time = time.time() - gdpr_start
+        policy_start = time.time()
+        counts = self._scan_policy_violations(rows)
+        policy_time = time.time() - policy_start
 
         total_time = time.time() - start_time
 
@@ -168,13 +154,11 @@ class SentinelOpsBundleGenerator:
             "dataset_size": len(df),
             "processing_time_seconds": total_time,
             "throughput_rows_per_second": len(df) / total_time if total_time > 0 else 0,
-            "phi_detection_time": phi_time,
-            "coppa_detection_time": coppa_time,
-            "gdpr_detection_time": gdpr_time,
+            "policy_scan_time": policy_time,
             "violations_detected": {
-                "phi": phi_count,
-                "coppa": coppa_count,
-                "gdpr": gdpr_count,
+                "phi": counts["phi"],
+                "coppa": counts["coppa"],
+                "gdpr": counts["gdpr"],
             },
             "memory_usage_mb": self._estimate_memory_usage(df),
         }
@@ -207,11 +191,10 @@ class SentinelOpsBundleGenerator:
     ) -> ComplianceReport:
         """Generate compliance validation report."""
         rows = dataframe_to_rows(df)
-
-        # Check violations
-        phi_violations = [i for i, row in enumerate(rows) if phi_guard(row)]
-        coppa_violations = [i for i, row in enumerate(rows) if coppa_guard(row)]
-        gdpr_violations = [i for i, row in enumerate(rows) if gdpr_guard(row)]
+        detailed = self._scan_policy_violations(rows, include_indices=True)
+        phi_violations = detailed["phi_indices"]
+        coppa_violations = detailed["coppa_indices"]
+        gdpr_violations = detailed["gdpr_indices"]
 
         # Determine compliance based on level
         if compliance_level == "strict":
@@ -284,10 +267,39 @@ class SentinelOpsBundleGenerator:
 
     def _calculate_dataset_hash(self, df: pd.DataFrame) -> str:
         """Calculate SHA256 hash of dataset content."""
-        content = df.to_json(orient="records")
-        if content is None:
-            content = ""
-        return hashlib.sha256(content.encode()).hexdigest()
+        hasher = hashlib.sha256()
+        for row in df.itertuples(index=False, name=None):
+            hasher.update(json.dumps(row, sort_keys=True, default=str).encode())
+        return hasher.hexdigest()
+
+    def _scan_policy_violations(
+        self, rows: List[Row], include_indices: bool = False
+    ) -> Dict[str, Any]:
+        phi_indices: List[int] = []
+        coppa_indices: List[int] = []
+        gdpr_indices: List[int] = []
+        for idx, row in enumerate(rows):
+            if phi_guard(row):
+                phi_indices.append(idx)
+            if coppa_guard(row):
+                coppa_indices.append(idx)
+            if gdpr_guard(row):
+                gdpr_indices.append(idx)
+
+        result: Dict[str, Any] = {
+            "phi": len(phi_indices),
+            "coppa": len(coppa_indices),
+            "gdpr": len(gdpr_indices),
+        }
+        if include_indices:
+            result.update(
+                {
+                    "phi_indices": phi_indices,
+                    "coppa_indices": coppa_indices,
+                    "gdpr_indices": gdpr_indices,
+                }
+            )
+        return result
 
     def _estimate_memory_usage(self, df: pd.DataFrame) -> float:
         """Estimate memory usage in MB."""

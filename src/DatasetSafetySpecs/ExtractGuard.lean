@@ -47,6 +47,8 @@ def main : IO Unit := do
   IO.println "Generating Python type definitions..."
   let python_types := generate_python_types
   IO.FS.writeFile "extracted/python/ds_guard/types.py" python_types
+  let python_server := generate_python_server
+  IO.FS.writeFile "extracted/python/ds_guard/server.py" python_server
 
   -- Generate README files
   IO.println "Generating documentation..."
@@ -63,12 +65,6 @@ def main : IO Unit := do
 
   let python_tests := generate_python_tests bundle.predicates
   IO.FS.writeFile "extracted/python/tests/test_guards.py" python_tests
-
-  -- Generate CI configuration
-  IO.println "Generating CI configuration..."
-  let github_workflow := generate_github_workflow
-  IO.FS.createDirAll ".github/workflows"
-  IO.FS.writeFile ".github/workflows/guards-ci.yml" github_workflow
 
   -- Generate package publishing scripts
   IO.println "Generating publishing scripts..."
@@ -96,7 +92,6 @@ def main : IO Unit := do
   IO.println "Generated files:"
   IO.println "  Rust: extracted/rust/"
   IO.println "  Python: extracted/python/"
-  IO.println "  CI: .github/workflows/guards-ci.yml"
   IO.println "  Publishing: extracted/publish_guards.sh"
   IO.println "  Docker: extracted/Dockerfile"
   IO.println "  Kubernetes: extracted/k8s/"
@@ -194,6 +189,49 @@ class Row:
     def has_gdpr_special(self) -> bool:
         \"\"\"Check if row contains GDPR special categories.\"\"\"
         return len(self.gdpr_special) > 0"""
+
+def generate_python_server : String :=
+"""from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def _send_json(self, status: int, payload: dict) -> None:
+        body = json.dumps(payload).encode(\"utf-8\")
+        self.send_response(status)
+        self.send_header(\"Content-Type\", \"application/json\")
+        self.send_header(\"Content-Length\", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path in {\"/health\", \"/ready\"}:
+            self._send_json(200, {\"status\": \"ok\", \"path\": self.path})
+            return
+        if self.path == \"/metrics\":
+            payload = b\"ds_guard_up 1\\n\"
+            self.send_response(200)
+            self.send_header(\"Content-Type\", \"text/plain; version=0.0.4\")
+            self.send_header(\"Content-Length\", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        self._send_json(404, {\"status\": \"not_found\", \"path\": self.path})
+
+    def log_message(self, format, *args):
+        return
+
+
+def main():
+    port = int(os.getenv(\"PORT\", \"8080\"))
+    server = ThreadingHTTPServer((\"0.0.0.0\", port), _Handler)
+    server.serve_forever()
+
+
+if __name__ == \"__main__\":
+    main()
+"""
 
 def generate_rust_readme : String :=
 "# Dataset Safety Guards - Rust
@@ -351,47 +389,6 @@ def test_clean_row():
     assert not coppa_guard(row)
     assert not gdpr_guard(row)"""
 
-def generate_github_workflow : String :=
-"name: Guards CI
-
-on:
-  push:
-    branches: [main]
-    paths:
-      - 'extracted/**'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'extracted/**'
-
-jobs:
-  test-rust:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Rust
-        uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
-      - name: Test Rust guards
-        run: |
-          cd extracted/rust
-          cargo test
-
-  test-python:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.9'
-      - name: Test Python guards
-        run: |
-          cd extracted/python
-          pip install -e .
-          python -m pytest tests/"
-
 def generate_publish_script : String :=
 "#!/bin/bash
 # Package publishing script for extracted guards
@@ -410,7 +407,7 @@ echo \"Publishing guards version $VERSION...\"
 # Publish Rust package
 echo \"Publishing Rust package...\"
 cd extracted/rust
-cargo publish --allow-dirty
+cargo publish
 cd ../..
 
 # Publish Python package
