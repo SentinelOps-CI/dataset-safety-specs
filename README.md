@@ -1,8 +1,12 @@
+<div align="center">
+
 # Dataset Safety Specifications
 
 Formal methods and runtime enforcement for safe data and model pipelines.
 
 `dataset-safety-specs` combines Lean specifications with generated runtime guards, compliance tooling, and strict engineering gates so safety guarantees remain auditable from proof to production.
+
+</div>
 
 ## At a Glance
 
