@@ -1,36 +1,69 @@
-# Auto-generated Python guards from Lean predicates
+"""Dataset Safety Guards - generated from Lean Policy predicates."""
 
-from typing import List, Optional, Tuple
-from dataclasses import dataclass, field
 
-@dataclass
-class Row:
-    """Row representation with tagged fields for safety checking."""
-    phi: List[str] = field(default_factory=list)
-    age: Optional[int] = None
-    gdpr_special: List[str] = field(default_factory=list)
-    custom_fields: List[Tuple[str, str]] = field(default_factory=list)
 
-def phi_guard(row: Row) -> bool:
-    """Detects Protected Health Information"""
-    # Implementation would be generated from Lean code
-    return True  # Placeholder
+from .types import Row
 
-def coppa_guard(row: Row) -> bool:
-    """Detects COPPA violations (age < 13)"""
-    # Implementation would be generated from Lean code
-    return True  # Placeholder
+from .core import contains_phi, phi_guard, coppa_guard, gdpr_guard
 
-def gdpr_guard(row: Row) -> bool:
-    """Detects GDPR special categories"""
-    # Implementation would be generated from Lean code
-    return True  # Placeholder
+from .runtime import lean_guarded
 
-# Helper function for PHI detection
-def contains_phi(text: str) -> bool:
-    """Check if text contains PHI patterns."""
-    phi_patterns = [
-        "SSN", "social security", "medical record", "health plan",
-        "patient", "diagnosis", "treatment", "prescription"
-    ]
-    return any(pattern in text for pattern in phi_patterns)
+from . import data_integration
+
+
+
+safe_etl_transform = data_integration.safe_etl_transform_dataframe
+
+
+
+__all__ = [
+
+    "Row",
+
+    "contains_phi",
+
+    "phi_guard", "coppa_guard", "gdpr_guard",
+
+    "lean_guarded",
+
+    "safe_etl_transform",
+
+    "ProofHashMetadata",
+
+    "save_with_proofhash",
+
+    "load_with_proofhash",
+
+    "dataframe_to_rows",
+
+    "rows_to_dataframe",
+
+    "safe_etl_transform_dataframe",
+
+    "create_proofhash_metadata",
+
+    "verify_proofhash_metadata",
+
+    "verify_proofhash_against_dataframe",
+
+]
+
+
+
+ProofHashMetadata = data_integration.ProofHashMetadata
+
+save_with_proofhash = data_integration.save_with_proofhash
+
+load_with_proofhash = data_integration.load_with_proofhash
+
+dataframe_to_rows = data_integration.dataframe_to_rows
+
+rows_to_dataframe = data_integration.rows_to_dataframe
+
+safe_etl_transform_dataframe = data_integration.safe_etl_transform_dataframe
+
+create_proofhash_metadata = data_integration.create_proofhash_metadata
+
+verify_proofhash_metadata = data_integration.verify_proofhash_metadata
+
+verify_proofhash_against_dataframe = data_integration.verify_proofhash_against_dataframe
