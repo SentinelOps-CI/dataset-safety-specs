@@ -1,44 +1,35 @@
-"""
-Dataset Safety Guards - Python Library
+"""Compatibility shim — re-exports from generated extracted/python/ds_guard package."""
 
-Auto-generated guards from Lean predicates for dataset safety verification.
-"""
+from __future__ import annotations
 
-from . import data_integration
-from .core import Row, coppa_guard, gdpr_guard, lean_guarded, phi_guard
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
 
-
-# Example usage
-@lean_guarded(policy="compliance")
-def safe_etl_transform(dataset: list[Row]) -> list[Row]:
-    """Example ETL transform with safety guards."""
-    # Transform logic here
-    return [row for row in dataset if row.age is None or row.age >= 18]
+_EXTRACTED_ROOT = Path(__file__).resolve().parents[2] / "extracted" / "python"
+_PKG_DIR = _EXTRACTED_ROOT / "ds_guard"
 
 
-# Export main functions
-__all__ = [
-    "Row",
-    "phi_guard",
-    "coppa_guard",
-    "gdpr_guard",
-    "lean_guarded",
-    "safe_etl_transform",
-    # Data integration exports
-    "ProofHashMetadata",
-    "save_with_proofhash",
-    "load_with_proofhash",
-    "dataframe_to_rows",
-    "rows_to_dataframe",
-    "safe_etl_transform_dataframe",
-    "create_proofhash_metadata",
-]
+def _load_extracted_package() -> ModuleType:
+    """Load the generated package from extracted/python, not this shim path."""
+    init_path = _PKG_DIR / "__init__.py"
+    spec = importlib.util.spec_from_file_location(
+        "ds_guard",
+        init_path,
+        submodule_search_locations=[str(_PKG_DIR)],
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load ds_guard from {init_path}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["ds_guard"] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
-# Re-export data integration components
-ProofHashMetadata = data_integration.ProofHashMetadata
-save_with_proofhash = data_integration.save_with_proofhash
-load_with_proofhash = data_integration.load_with_proofhash
-dataframe_to_rows = data_integration.dataframe_to_rows
-rows_to_dataframe = data_integration.rows_to_dataframe
-safe_etl_transform_dataframe = data_integration.safe_etl_transform_dataframe
-create_proofhash_metadata = data_integration.create_proofhash_metadata
+
+_real = _load_extracted_package()
+
+for _name in _real.__all__:
+    globals()[_name] = getattr(_real, _name)
+
+__all__ = list(_real.__all__)
