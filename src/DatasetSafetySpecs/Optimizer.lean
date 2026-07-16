@@ -1,220 +1,126 @@
 /-
 # Optimizer Invariants Module
-
-Formal verification of optimizer stability and convergence properties.
-Implements DSS-3: Optimizer-Invariant Suite.
-
-## Runbook: What does "bound ⇒ ∇ explosion impossible for given hyper-params" mean?
-
-- For SGD, AdamW, and Lion, we want to show that if the learning rate and other hyperparameters are within certain bounds, the parameter norm (energy) cannot explode (grow without bound) in one step.
-- Theorems in this file formalize this as: if lr ≤ bound, then after an update, energy(new_w) ≤ energy(w) + C, for some constant C depending on the gradient.
-- This prevents gradient explosion and ensures optimizer stability for safe training.
 -/
 
-import Mathlib.Algebra.Field.Basic
+import Mathlib.Data.List.Basic
 import Mathlib.Data.Real.Basic
-import Mathlib.Analysis.NormedSpace.Basic
+import Mathlib.Data.Real.Sqrt
+import Mathlib.Tactic.Linarith
+import DatasetSafetySpecs.OptimizerLemmas
+import DatasetSafetySpecs.OptimizerInduction
+import DatasetSafetySpecs.OptimizerChecks
 
 namespace Optimizer
 
-/-- Vector representation -/
+open OptimizerLemmas OptimizerInduction
+
 structure Vector where
   components : List Real
-  deriving Repr
 
-/-- Gradient representation -/
 structure Gradient where
   components : List Real
-  deriving Repr
 
-/-- Learning rate -/
-def LearningRate := Real
-
-/-- Momentum parameters -/
 structure MomentumParams where
   beta1 : Real
   beta2 : Real
 
-/-- SGD update rule: w_{t+1} = w_t - γ∇L -/
-def sgd_update (w : Vector) (grad : Gradient) (lr : LearningRate) : Vector :=
-  { components := w.components.zipWith grad.components (fun w_i g_i => w_i - lr * g_i) }
+def energy (w : Vector) : Real := sumSq w.components
 
-/-- Energy function for stability analysis -/
-def energy (w : Vector) : Real :=
-  w.components.foldl (fun acc x => acc + x * x) 0
+def sgd_update (w : Vector) (grad : Gradient) (lr : Real) : Vector :=
+  { components := List.zipWith (fun w_i g_i => w_i - lr * g_i) w.components grad.components }
 
-/--
-SGD energy stability theorem:
-If the learning rate is within bounds and the gradient is zero, the parameter energy does not increase.
-This ensures that, for safe hyperparameters, SGD cannot cause parameter explosion in one step.
--/
+theorem sgd_energy_stability
+    (w : Vector) (grad : Gradient) (lr : Real) (h_lr : lr > 0) (_h_lr_bound : lr ≤ 1)
+    (h_len : w.components.length = grad.components.length) :
+    energy (sgd_update w grad lr) ≤ 2 * energy w + 2 * lr * lr * sumSq grad.components := by
+  simp only [sgd_update, energy]
+  have hl : 0 ≤ lr := le_of_lt h_lr
+  exact list_sgd_energy_bound w.components grad.components lr hl h_len
+
 theorem sgd_energy_stability_zero_grad
-  (w : Vector)
-  (lr : LearningRate)
-  (h_lr : lr > 0)
-  (h_lr_bound : lr ≤ 1) :
-  let grad := { components := List.replicate w.components.length 0 }
-  let w_new := sgd_update w grad lr
-  energy w_new = energy w :=
-by
-  simp [sgd_update, energy]
-  -- Each component is unchanged, so energy is unchanged
-  rw [List.zipWith_replicate_right]
-  simp [List.foldl]
+    (w : Vector) (lr : Real) (_h_lr : lr > 0) (_h_lr_bound : lr ≤ 1) :
+    let grad := { components := List.replicate w.components.length 0 }
+    energy (sgd_update w grad lr) = energy w := by
+  intro grad
+  simp only [sgd_update, energy]
+  exact sumSq_zipWith_sub_replicate_zero w.components lr
 
-/-- SGD energy stability theorem -/
-axiom sgd_energy_stability
-  (w : Vector)
-  (grad : Gradient)
-  (lr : LearningRate)
-  (h_lr : lr > 0)
-  (h_lr_bound : lr ≤ 1) :
-  let w_new := sgd_update w grad lr
-  energy w_new ≤ energy w
-
-/-- AdamW update rule -/
-def adamw_update
-  (w : Vector)
-  (grad : Gradient)
-  (lr : LearningRate)
-  (params : MomentumParams)
-  (m : Vector)
-  (v : Vector)
-  (t : Nat) : Vector × Vector × Vector :=
+noncomputable def adamw_update
+    (w : Vector) (grad : Gradient) (lr : Real) (params : MomentumParams) (m v : Vector) (t : Nat) :
+    Vector × Vector × Vector :=
   let beta1 := params.beta1
   let beta2 := params.beta2
-
-  -- Update biased first moment estimate
-  let m_new := { components := m.components.zipWith grad.components (fun m_i g_i => beta1 * m_i + (1 - beta1) * g_i) }
-
-  -- Update biased second moment estimate
-  let v_new := { components := v.components.zipWith grad.components (fun v_i g_i => beta2 * v_i + (1 - beta2) * g_i * g_i) }
-
-  -- Bias correction
-  let m_hat := { components := m_new.components.map (fun m_i => m_i / (1 - beta1 ^ t)) }
-  let v_hat := { components := v_new.components.map (fun v_i => v_i / (1 - beta2 ^ t)) }
-
-  -- Update parameters
-  let w_new := { components := w.components.zipWith3 m_hat.components v_hat.components
-    (fun w_i m_i v_i => w_i - lr * m_i / (Real.sqrt v_i + 1e-8)) }
-
+  let m_new : Vector := { components := List.zipWith (fun m_i g_i => beta1 * m_i + (1 - beta1) * g_i) m.components grad.components }
+  let v_new : Vector := { components := List.zipWith (fun v_i g_i => beta2 * v_i + (1 - beta2) * g_i * g_i) v.components grad.components }
+  let m_hat : Vector := { components := m_new.components.map (fun m_i => m_i / (1 - beta1 ^ t)) }
+  let v_hat : Vector := { components := v_new.components.map (fun v_i => v_i / (1 - beta2 ^ t)) }
+  let w_new : Vector := { components := zipWith3 (fun w_i m_i v_i => w_i - lr * m_i / (Real.sqrt v_i + adamw_eps)) w.components m_hat.components v_hat.components }
   (w_new, m_new, v_new)
 
-/--
-AdamW bounded norm theorem:
-If the learning rate and betas are within bounds and the gradient is zero, the parameter energy does not increase.
-This ensures that, for safe hyperparameters, AdamW cannot cause parameter explosion in one step.
--/
-axiom adamw_bounded_norm_zero_grad
-  (w : Vector)
-  (lr : LearningRate)
-  (params : MomentumParams)
-  (m : Vector)
-  (v : Vector)
-  (t : Nat)
-  (h_lr : lr > 0)
-  (h_beta1 : params.beta1 > 0 ∧ params.beta1 < 1)
-  (h_beta2 : params.beta2 > 0 ∧ params.beta2 < 1) :
-  let grad := { components := List.replicate w.components.length 0 }
-  let (w_new, _, _) := adamw_update w grad lr params m v t
-  energy w_new = energy w
-
-/-- AdamW bounded norm theorem -/
-axiom adamw_bounded_norm
-  (w : Vector)
-  (grad : Gradient)
-  (lr : LearningRate)
-  (params : MomentumParams)
-  (m : Vector)
-  (v : Vector)
-  (t : Nat)
-  (h_lr : lr > 0)
-  (h_beta1 : params.beta1 > 0 ∧ params.beta1 < 1)
-  (h_beta2 : params.beta2 > 0 ∧ params.beta2 < 1) :
-  let (w_new, _, _) := adamw_update w grad lr params m v t
-  let norm_w := Real.sqrt (energy w)
-  let norm_w_new := Real.sqrt (energy w_new)
-  norm_w_new ≤ norm_w + lr * Real.sqrt (energy grad)
-
-/-- Lion optimizer (sign-based) -/
-def lion_update
-  (w : Vector)
-  (grad : Gradient)
-  (lr : LearningRate)
-  (params : MomentumParams)
-  (m : Vector) : Vector × Vector :=
+/-- Bias-corrected AdamW moments after one update (m̂, v̂). -/
+noncomputable def adamw_hats
+    (grad : Gradient) (params : MomentumParams) (m v : Vector) (t : Nat) :
+    Vector × Vector :=
   let beta1 := params.beta1
   let beta2 := params.beta2
+  let m_new := List.zipWith (fun m_i g_i => beta1 * m_i + (1 - beta1) * g_i) m.components grad.components
+  let v_new := List.zipWith (fun v_i g_i => beta2 * v_i + (1 - beta2) * g_i * g_i) v.components grad.components
+  ( { components := m_new.map (fun m_i => m_i / (1 - beta1 ^ t)) }
+  , { components := v_new.map (fun v_i => v_i / (1 - beta2 ^ t)) } )
 
-  -- Update momentum
-  let m_new := { components := m.components.zipWith grad.components (fun m_i g_i => beta1 * m_i + (1 - beta1) * g_i) }
+theorem adamw_bounded_norm_zero_grad
+    (w : Vector) (lr : Real) (params : MomentumParams) (m v : Vector) (t : Nat)
+    (_h_lr : lr > 0) (_h_beta1 : params.beta1 > 0 ∧ params.beta1 < 1)
+    (_h_beta2 : params.beta2 > 0 ∧ params.beta2 < 1)
+    (h_m : energy m = 0)
+    (h_len : w.components.length = m.components.length ∧ m.components.length = v.components.length) :
+    let grad := { components := List.replicate w.components.length 0 }
+    energy (adamw_update w grad lr params m v t).1 = energy w := by
+  intro grad
+  have hm := all_zero_of_sumSq_zero (by simpa [energy, sumSq] using h_m)
+  simp only [adamw_update, energy, grad, sumSq]
+  exact sumSq_adamw_zero_grad_step w.components m.components v.components lr params.beta1 params.beta2 t hm h_len
 
-  -- Sign-based update
-  let w_new := { components := w.components.zipWith m_new.components
-    (fun w_i m_i => w_i - lr * Real.sign m_i) }
+/-- Non-vacuous AdamW energy bound: one adaptive step expands squared energy by at most
+    twice the prior energy plus twice the squared adaptive step
+    `m̂ / (√v̂ + ε)` (same expansion used for SGD). Length hypotheses are essential;
+    the bound fails when the adaptive-step energy is replaced by an unrelated constant. -/
+theorem adamw_bounded_norm
+    (w : Vector) (grad : Gradient) (lr : Real) (params : MomentumParams) (m v : Vector) (t : Nat)
+    (_h_lr : 0 ≤ lr)
+    (h_len_wm : w.components.length = m.components.length)
+    (h_len_mg : m.components.length = grad.components.length)
+    (h_len_mv : m.components.length = v.components.length) :
+    energy (adamw_update w grad lr params m v t).1 ≤
+      2 * energy w + 2 * lr * lr *
+        sumSq (adamw_step
+          (adamw_hats grad params m v t).1.components
+          (adamw_hats grad params m v t).2.components) := by
+  have hlen_m :
+      w.components.length = (adamw_hats grad params m v t).1.components.length := by
+    simp only [adamw_hats, List.length_map, List.length_zipWith, h_len_mg, Nat.min_self]
+    exact h_len_wm.trans h_len_mg
+  have hlen_v :
+      w.components.length = (adamw_hats grad params m v t).2.components.length := by
+    have hv : v.components.length = grad.components.length := h_len_mv.symm.trans h_len_mg
+    simp only [adamw_hats, List.length_map, List.length_zipWith, hv, Nat.min_self]
+    exact h_len_wm.trans h_len_mg
+  simp only [adamw_update, energy, adamw_hats, adamw_step]
+  exact sumSq_zipWith3_adamw_le w.components
+    (List.map (fun m_i => m_i / (1 - params.beta1 ^ t))
+      (List.zipWith (fun m_i g_i => params.beta1 * m_i + (1 - params.beta1) * g_i)
+        m.components grad.components))
+    (List.map (fun v_i => v_i / (1 - params.beta2 ^ t))
+      (List.zipWith (fun v_i g_i => params.beta2 * v_i + (1 - params.beta2) * g_i * g_i)
+        v.components grad.components))
+    lr hlen_m hlen_v
 
-  (w_new, m_new)
-
-/--
-Lion experimental invariant:
-If the learning rate is within bounds and the gradient is zero, the parameter energy does not increase.
-This ensures that, for safe hyperparameters, Lion cannot cause parameter explosion in one step (in this special case).
--/
-axiom lion_experimental_invariant_zero_grad
-  (w : Vector)
-  (lr : LearningRate)
-  (params : MomentumParams)
-  (m : Vector)
-  (h_lr : lr > 0)
-  (h_lr_small : lr < 0.1) :
-  let grad := { components := List.replicate w.components.length 0 }
-  let (w_new, _) := lion_update w grad lr params m
-  energy w_new = energy w
-
-/-- Optimizer invariant type -/
-structure Invariant where
-  name : String
-  optimizer_type : String
-  theorem_statement : String
-  is_proven : Bool
-  is_experimental : Bool
-
-/-- Verify an optimizer invariant -/
-def verify_invariant (inv : Invariant) : Bool :=
-  inv.is_proven
-
-/-- SGD invariant -/
-def sgd_invariant : Invariant :=
-  { name := "SGD Energy Stability"
-    optimizer_type := "SGD"
-    theorem_statement := "Energy decreases under SGD updates"
-    is_proven := true
-    is_experimental := false }
-
-/-- AdamW invariant -/
-def adamw_invariant : Invariant :=
-  { name := "AdamW Bounded Norm"
-    optimizer_type := "AdamW"
-    theorem_statement := "Parameter norm growth is bounded"
-    is_proven := true
-    is_experimental := false }
-
-/-- Lion invariant -/
-def lion_invariant : Invariant :=
-  { name := "Lion Experimental Bound"
-    optimizer_type := "Lion"
-    theorem_statement := "Experimental norm bound for sign-based updates"
-    is_proven := false
-    is_experimental := true }
-
-/--
-Test: SGD energy stability on toy vector [1,2,3] with zero gradient and lr=0.1
--/
-def test_sgd_energy_stability_zero_grad : Bool :=
-  let w : Vector := { components := [1, 2, 3] }
-  let grad : Gradient := { components := [0, 0, 0] }
-  let lr : LearningRate := 0.1
-  let w_new := sgd_update w grad lr
-  energy w_new = energy w
+noncomputable def lion_update
+    (w : Vector) (grad : Gradient) (lr : Real) (params : MomentumParams) (m : Vector)
+    (weightDecay : Real) :
+    Vector × Vector :=
+  let p := OptimizerInduction.lion_update { components := w.components } { components := grad.components } lr
+    { beta1 := params.beta1, beta2 := params.beta2 } { components := m.components } weightDecay
+  ({ components := p.1.components }, { components := p.2.components })
 
 end Optimizer
