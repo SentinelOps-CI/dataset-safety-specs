@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "timestamp": "2026-07-15T06:03:21.869635",
+  "dataset": {
+    "name": "test_dataset",
+    "size": 10000,
+    "format": "parquet",
+    "hash": "sha256:abc123...",
+    "metadata": {
+      "description": "Test dataset for compliance validation",
+      "created_by": "regression_test",
+      "compliance_level": "full"
+    }
+  },
+  "safety_guarantees": {
+    "lineage_proof": true,
+    "policy_compliance": true,
+    "shape_safety": true,
+    "optimizer_stability": true
+  },
+  "performance_metrics": {
+    "10k_row_processing_time": 0.16466999053955078,
+    "gpt2_verification_time": 1.2042558193206787,
+    "etl_throughput": {
+      "100": {
+        "processing_time": 0.3531057834625244,
+        "throughput": 283.2012520990417
+      },
+      "1000": {
+        "processing_time": 0.03979325294494629,
+        "throughput": 25129.888259788502
+      },
+      "10000": {
+        "processing_time": 0.21103549003601074,
+        "throughput": 47385.394742342236
+      }
+    }
+  },
+  "test_results": {
+    "10k_row_processing": false,
+    "gpt2_shape_proof": true,
+    "etl_throughput": true,
+    "compliance_validation": false,
+    "sentinelops_schema": false
+  }
+}

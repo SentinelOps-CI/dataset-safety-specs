@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinelops.dev/schemas/bundle/v1.0.0",
+  "title": "SentinelOps Compliance Bundle",
+  "type": "object",
+  "required": [
+    "version",
+    "timestamp",
+    "dataset",
+    "safety_guarantees",
+    "performance_metrics",
+    "audit_trail",
+    "compliance_report"
+  ],
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "timestamp": { "type": "string" },
+    "schema_version": { "type": "string" },
+    "dataset": {
+      "type": "object",
+      "required": ["name", "format", "size", "hash"],
+      "properties": {
+        "name": { "type": "string" },
+        "path": { "type": "string" },
+        "format": { "type": "string", "enum": ["parquet", "csv"] },
+        "size": { "type": "integer", "minimum": 0 },
+        "hash": { "type": "string", "pattern": "^sha256:" },
+        "metadata": { "type": "object" },
+        "compliance_level": { "type": "string" }
+      }
+    },
+    "safety_guarantees": {
+      "type": "object",
+      "required": [
+        "lineage_proof",
+        "policy_compliance",
+        "shape_safety",
+        "optimizer_stability"
+      ],
+      "properties": {
+        "lineage_proof": { "type": "boolean" },
+        "policy_compliance": { "type": "boolean" },
+        "shape_safety": { "type": "boolean" },
+        "optimizer_stability": { "type": "boolean" },
+        "phi_compliance": { "type": "boolean" },
+        "coppa_compliance": { "type": "boolean" },
+        "gdpr_compliance": { "type": "boolean" }
+      }
+    },
+    "performance_metrics": { "type": "object" },
+    "audit_trail": {
+      "type": "object",
+      "required": ["entries"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["timestamp", "event"],
+            "properties": {
+              "timestamp": { "type": "string" },
+              "event": { "type": "string" },
+              "proof_hash": { "type": "string" },
+              "guard_decisions": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    "compliance_report": { "type": "object" },
+    "model_assets": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": true
+}
