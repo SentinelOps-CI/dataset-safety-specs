@@ -5,7 +5,7 @@ metadata:
   labels:
     app: ds-guard
 spec:
-  replicas: 3
+  replicas: 1
   selector:
     matchLabels:
       app: ds-guard
@@ -14,45 +14,91 @@ spec:
       labels:
         app: ds-guard
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-      - name: ds-guard
-        image: ds-guard:latest
-        ports:
-        - containerPort: 8080
-        env:
-        - name: RUST_LOG
-          value: "info"
-        - name: PYTHONPATH
-          value: "/app/python"
-        resources:
-          requests:
-            memory: "256Mi"
-            cpu: "250m"
-          limits:
-            memory: "512Mi"
-            cpu: "500m"
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: 8080
-          initialDelaySeconds: 30
-          periodSeconds: 10
-        readinessProbe:
-          httpGet:
-            path: /ready
-            port: 8080
-          initialDelaySeconds: 5
-          periodSeconds: 5
+        - name: ds-guard
+          image: ds-guard:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: RUNTIME_SAFETY_KERNEL
+              value: "enabled"
+            - name: GUARD_POLICY
+              value: "compliance"
+            - name: COMPLIANCE_LEVEL
+              value: "strict"
+            - name: PORT
+              value: "8080"
+            - name: DS_GUARD_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ds-guard-secrets
+                  key: api-key
+                  optional: true
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+      volumes:
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: ds-guard-service
+  name: ds-guard
+  labels:
+    app: ds-guard
 spec:
+  type: ClusterIP
   selector:
     app: ds-guard
   ports:
-  - protocol: TCP
-    port: 80
-    targetPort: 8080
-  type: LoadBalancer
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
