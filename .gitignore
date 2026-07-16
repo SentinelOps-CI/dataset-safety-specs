@@ -5,10 +5,6 @@
 *.pth
 *.pt
 
-# Other large snapshots/events
-*.pt
-*.pth
-
 # -----------------------
 # Build artifacts
 # -----------------------
@@ -23,13 +19,38 @@
 
 # Any other local artifact dirs
 artifacts/
+dist/
+.link_tmp/
+.lean470/
+
+# One-off remediation / restore scratch (not part of the product)
+_restore/
+_restore2/
+_*.py
+_*.txt
+_*.sh
+!bundle.sh
 
 # -----------------------
 # Python
 # -----------------------
-# Bytecode
 __pycache__/
 *.py[cod]
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.venv/
+venv/
+
+# Local package build trees (python -m build)
+extracted/python/dist/
+extracted/python/ds_guard-*/
+extracted/python/*.egg-info/
+
+# -----------------------
+# Rust
+# -----------------------
+extracted/rust/target/
 
 # -----------------------
 # IDE / Editor
