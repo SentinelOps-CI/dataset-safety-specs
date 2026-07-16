@@ -63,3 +63,8 @@ extracted/rust/target/
 # -----------------------
 .DS_Store
 Thumbs.db
+
+# Local Lean build logs
+build_lemmas.log
+build_optind.log
+*.log
