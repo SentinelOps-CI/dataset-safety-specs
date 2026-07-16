@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-GPT-2 End-to-End Demo
+GPT-2-like shape demo (fixture / simplified ONNX).
 
-Real implementation that loads GPT-2 (124M) model, parses it, and verifies shape safety.
-This demonstrates DSS-4 success metric: end-to-end demo verifies GPT-2 computation graph in <45s.
+By default this creates a **toy** Gemm/MatMul chain resembling GPT-2 layer topology for
+parser and timing demos — not a verified full GPT-2 124M export.
+
+For production shape checks use:
+    lake exe shapesafe_verify path/to/model.onnx
 
 Usage:
-    python gpt2_demo.py [--download-model] [--model-path path/to/gpt2.onnx]
+    python gpt2_demo.py [--download-model] [--model-path path/to/model.onnx]
 """
 
 import sys

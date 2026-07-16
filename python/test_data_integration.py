@@ -17,7 +17,8 @@ from pathlib import Path
 # Add the parent directory to the path so we can import ds_guard
 import sys
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "extracted" / "python"))
+sys.path.insert(0, str(Path(__file__).parent))
 
 from ds_guard import (
     save_with_proofhash,
@@ -115,8 +116,13 @@ def test_csv_integration():
         loaded_df, loaded_metadata = load_with_proofhash(csv_path)
         print(f"Loaded DataFrame with {len(loaded_df)} rows")
 
-        # Verify data integrity
-        assert df.equals(loaded_df), "DataFrame content changed"
+        # Verify data integrity (CSV round-trip may coerce None↔NaN / int↔float)
+        assert len(df) == len(loaded_df), "row count changed"
+        assert list(df.columns) == list(loaded_df.columns), "columns changed"
+        for col in df.columns:
+            left = df[col].fillna("__NA__").astype(str).tolist()
+            right = loaded_df[col].fillna("__NA__").astype(str).tolist()
+            assert left == right, f"column {col} content changed"
         if loaded_metadata is not None:
             assert (
                 metadata.proof_hash == loaded_metadata.proof_hash

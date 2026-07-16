@@ -20,7 +20,7 @@ import threading
 from collections import deque
 from contextlib import contextmanager
 
-from .ds_guard import (
+from ds_guard import (
     Row,
     phi_guard,
     coppa_guard,
@@ -411,13 +411,9 @@ class ModelAssetGuard:
                 "safe_to_proceed": False,
             }
 
-        # Check input data safety
+        # Check input data safety — never bypass violations via "permissive"
         safety_result = self.kernel.check_data_safety(input_data)
-
-        # Determine if safe to proceed
-        safe_to_proceed = (
-            safety_result["safe"] or self.kernel.config.compliance_level == "permissive"
-        )
+        safe_to_proceed = bool(safety_result.get("safe", False))
 
         return {
             "success": True,
@@ -452,34 +448,52 @@ class SentinelOpsInterface:
         self.kernel = kernel
 
     def create_compliance_bundle(
-        self, dataset_name: str, dataset_path: str
+        self,
+        dataset_name: str,
+        dataset_path: str,
+        *,
+        lineage_proof: bool = False,
+        policy_compliance: bool = False,
+        shape_safety: bool = False,
+        optimizer_stability: bool = False,
+        safety_verified: Optional[bool] = None,
     ) -> Dict[str, Any]:
-        """Create SentinelOps compliance bundle."""
-        # Get audit trail
-        audit_trail = self.kernel.create_audit_trail()
+        """Create SentinelOps compliance bundle from measured evidence only.
 
-        # Create compliance bundle
-        bundle = {
+        Guarantees default to False unless the caller supplies evidence flags.
+        This path does not invent compliance from configuration alone.
+        """
+        audit_trail = self.kernel.create_audit_trail()
+        verified = (
+            safety_verified
+            if safety_verified is not None
+            else (
+                lineage_proof
+                and policy_compliance
+                and shape_safety
+                and optimizer_stability
+            )
+        )
+
+        return {
             "version": "1.0.0",
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "dataset": {
                 "name": dataset_name,
                 "path": dataset_path,
-                "safety_verified": True,
+                "safety_verified": verified,
                 "compliance_level": self.kernel.config.compliance_level,
             },
             "safety_guarantees": {
-                "lineage_proof": True,
-                "policy_compliance": True,
-                "shape_safety": True,
-                "optimizer_stability": True,
+                "lineage_proof": lineage_proof,
+                "policy_compliance": policy_compliance,
+                "shape_safety": shape_safety,
+                "optimizer_stability": optimizer_stability,
             },
             "audit_trail": audit_trail,
             "performance_metrics": self.kernel.processing_stats,
             "model_assets": list(self.kernel.model_assets.keys()),
         }
-
-        return bundle
 
     def export_compliance_bundle(
         self, dataset_name: str, dataset_path: str, output_path: str

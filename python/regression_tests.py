@@ -9,18 +9,28 @@ Tests all deliverables including:
 - Compliance validation
 """
 
+import sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
 import time
 import pandas as pd
 import numpy as np
 import tempfile
 import os
+import subprocess
+import shutil
 from pathlib import Path
 import sys
 import json
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
-# Add the parent directory to the path so we can import ds_guard
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Ensure generated package and repo python utilities are importable
+_repo_root = Path(__file__).parent.parent
+sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(_repo_root / "extracted" / "python"))
 
 from ds_guard import (
     save_with_proofhash,
@@ -137,54 +147,164 @@ class RegressionTestSuite:
 
         return success
 
+    def _repo_root(self) -> Path:
+        return Path(__file__).parent.parent
+
+    def _ensure_gpt2_onnx(self) -> Optional[Path]:
+        """Create or locate a GPT-2-like ONNX model for shape verification."""
+        repo = self._repo_root()
+        model_path = repo / "gpt2_demo_model.onnx"
+        if model_path.exists():
+            return model_path
+
+        try:
+            python_dir = str(Path(__file__).parent)
+            if python_dir not in sys.path:
+                sys.path.insert(0, python_dir)
+            from gpt2_demo import GPT2Demo
+
+            demo = GPT2Demo()
+            created = demo.download_gpt2_model(str(model_path))
+            return Path(created)
+        except Exception as exc:
+            print(f"  Warning: could not create GPT-2 demo model: {exc}")
+            return None
+
+    def _run_shapesafe_verify(self, model_path: Path, timeout: float = 45.0) -> Dict[str, Any]:
+        """Run lake exe shapesafe_verify, falling back to Python parser."""
+        repo = self._repo_root()
+        lake = shutil.which("lake")
+
+        if lake:
+            try:
+                proc = subprocess.run(
+                    [lake, "exe", "shapesafe_verify", str(model_path)],
+                    cwd=str(repo),
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                )
+                if proc.returncode == 0:
+                    return {
+                        "success": True,
+                        "method": "shapesafe_verify",
+                        "stdout": proc.stdout,
+                        "stderr": proc.stderr,
+                        "returncode": proc.returncode,
+                    }
+            except subprocess.TimeoutExpired:
+                return {"success": False, "method": "shapesafe_verify", "error": "timeout"}
+            except Exception as exc:
+                print(f"  shapesafe_verify unavailable ({exc}), using Python parser")
+
+        try:
+            from real_onnx_parser import RealONNXParser
+
+            parser = RealONNXParser()
+            result = parser.parse_onnx_model(str(model_path))
+            node_count = 0
+            if result.get("success"):
+                node_count = len(result["graph"]["nodes"])
+            parser_ok = bool(result.get("success")) and node_count > 0
+
+            return {
+                "success": parser_ok,
+                "method": "real_onnx_parser_fallback" if lake else "real_onnx_parser",
+                "node_count": node_count,
+                "stats": result.get("stats", {}),
+            }
+        except Exception as exc:
+            return {"success": False, "method": "real_onnx_parser", "error": str(exc)}
+
     def test_gpt2_shape_proof_performance(self) -> bool:
-        """Test GPT-2 shape proof performance (≤45s target)."""
+        """Test GPT-2 shape proof performance (≤45s target) using real verification."""
         print("\n=== Testing GPT-2 Shape Proof Performance ===")
 
         start_time = time.time()
+        model_path = self._ensure_gpt2_onnx()
 
-        # Simulate GPT-2 shape verification
-        # In practice, this would load actual GPT-2 ONNX model
-        gpt2_layers = 12  # GPT-2 has 12 transformer layers
-        gpt2_heads = 12  # 12 attention heads
-        sequence_length = 1024
-        hidden_size = 768
+        if model_path is None or not model_path.exists():
+            print("✗ GPT-2 shape proof: FAILED (no model available)")
+            self.results["gpt2_shape_proof"] = False
+            return False
 
-        # Simulate shape verification for each layer
-        for layer in range(gpt2_layers):
-            # Simulate attention layer shapes
-            attention_shapes = [
-                [1, sequence_length, hidden_size],  # Input
-                [1, sequence_length, hidden_size],  # Output
-                [hidden_size, hidden_size],  # Query weights
-                [hidden_size, hidden_size],  # Key weights
-                [hidden_size, hidden_size],  # Value weights
-            ]
+        verify_result = self._run_shapesafe_verify(model_path, timeout=45.0)
+        verification_time = time.time() - start_time
 
-            # Simulate feedforward layer shapes
-            ffn_shapes = [
-                [1, sequence_length, hidden_size],  # Input
-                [1, sequence_length, hidden_size * 4],  # Intermediate
-                [1, sequence_length, hidden_size],  # Output
-            ]
+        node_count = verify_result.get("node_count")
+        if node_count is None and verify_result.get("method") == "shapesafe_verify":
+            try:
+                from real_onnx_parser import RealONNXParser
 
-            # Simulate verification time per layer
-            time.sleep(0.1)  # Simulate 100ms per layer
+                parsed = RealONNXParser().parse_onnx_model(str(model_path))
+                if parsed.get("success"):
+                    node_count = len(parsed["graph"]["nodes"])
+            except Exception:
+                node_count = 0
 
-        end_time = time.time()
-        verification_time = end_time - start_time
-
-        # Target: ≤45 seconds
-        success = verification_time <= 45
+        success = (
+            verify_result.get("success", False)
+            and verification_time <= 45.0
+            and (node_count or 0) >= 10
+        )
 
         self.results["gpt2_shape_proof"] = success
         self.performance_metrics["gpt2_verification_time"] = verification_time
+        self.performance_metrics["gpt2_verification_method"] = verify_result.get(
+            "method", "unknown"
+        )
+        self.performance_metrics["gpt2_node_count"] = node_count or 0
 
         print(f"✓ GPT-2 shape proof: {'PASSED' if success else 'FAILED'}")
         print(f"  Verification time: {verification_time:.2f}s (target: ≤45s)")
-        print(f"  Layers verified: {gpt2_layers}")
+        print(f"  Method: {verify_result.get('method', 'unknown')}")
+        print(f"  Layers/nodes verified: {node_count or 0}")
         print(f"  Performance margin: {45 - verification_time:.2f}s")
 
+        return success
+
+    def test_dynamic_shape_inference(self) -> bool:
+        """Test dynamic/symbolic shape handling in the ONNX parser contract."""
+        print("\n=== Testing Dynamic Shape Inference ===")
+
+        try:
+            from real_onnx_parser import RealONNXParser
+
+            parser = RealONNXParser()
+            sample_result = {
+                "success": True,
+                "graph": {
+                    "nodes": [
+                        {
+                            "name": "matmul1",
+                            "op_type": "MatMul",
+                            "inputs": ["input", "weight"],
+                            "outputs": ["output"],
+                            "attributes": {},
+                        }
+                    ],
+                    "inputs": [{"name": "input", "shape": ["batch", 128, 768]}],
+                    "outputs": [{"name": "output", "shape": ["batch", 128, 768]}],
+                    "initializers": [{"name": "weight", "dims": [768, 768]}],
+                    "inferred_shapes": {"output": ["batch", 128, 768]},
+                },
+            }
+            lean_json = parser.to_lean_json(sample_result)
+
+            has_symbolic = any(
+                isinstance(dim, str)
+                for pair in lean_json["graph"]["inputs"]
+                for dim in pair[1]
+            )
+            has_nodes = len(lean_json["graph"]["nodes"]) == 1
+
+            success = has_symbolic and has_nodes
+        except Exception as exc:
+            print(f"  Dynamic shape test error: {exc}")
+            success = False
+
+        self.results["dynamic_shape_inference"] = success
+        print(f"✓ Dynamic shape inference: {'PASSED' if success else 'FAILED'}")
         return success
 
     def test_etl_throughput_profiling(self) -> bool:
@@ -234,7 +354,9 @@ class RegressionTestSuite:
         )
 
         self.results["etl_throughput"] = success
-        self.performance_metrics["etl_throughput"] = throughput_results
+        self.performance_metrics["etl_throughput"] = {
+            str(size): metrics for size, metrics in throughput_results.items()
+        }
 
         print(f"✓ ETL throughput profiling: {'PASSED' if success else 'FAILED'}")
         for size, metrics in throughput_results.items():
@@ -381,9 +503,12 @@ class RegressionTestSuite:
         print(f"  Schema valid: {schema_valid}")
         print(f"  Serialization valid: {serialization_valid}")
 
-        # Save bundle for inspection
-        with open("regression_test_bundle.json", "w") as f:
-            json.dump(bundle, f, indent=2)
+        # Save bundle for inspection (temp file, not repo root)
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".json", delete=False, encoding="utf-8"
+        ) as tmp:
+            json.dump(bundle, tmp, indent=2)
+            print(f"  Bundle written to: {tmp.name}")
 
         return success
 
@@ -395,6 +520,7 @@ class RegressionTestSuite:
         tests = [
             ("10k_row_processing", self.test_10k_row_dataset_processing),
             ("gpt2_shape_proof", self.test_gpt2_shape_proof_performance),
+            ("dynamic_shape_inference", self.test_dynamic_shape_inference),
             ("etl_throughput", self.test_etl_throughput_profiling),
             ("compliance_validation", self.test_compliance_validation),
             ("sentinelops_schema", self.test_sentinelops_schema_compliance),

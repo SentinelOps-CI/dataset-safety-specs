@@ -17,7 +17,7 @@ from typing import Dict, List, Any, Optional, Union
 from dataclasses import dataclass, asdict
 import pandas as pd
 
-from .ds_guard import (
+from ds_guard import (
     save_with_proofhash,
     load_with_proofhash,
     create_proofhash_metadata,
@@ -79,23 +79,41 @@ class SentinelOpsBundleGenerator:
         dataset_name: str,
         dataset_format: str = "parquet",
         compliance_level: str = "strict",
+        verified_model_path: Optional[str] = None,
+        shape_verification_passed: bool = False,
     ) -> SentinelOpsBundle:
-        """Create a complete SentinelOps compliance bundle."""
+        """Create a complete SentinelOps compliance bundle.
+
+        ``shape_verification_passed`` must be True only after an external
+        fail-closed shape check (e.g. ``lake exe shapesafe_verify``) succeeded
+        for ``verified_model_path``. Path existence alone is not evidence.
+        """
 
         # Load dataset
         df, metadata = load_with_proofhash(dataset_path)
 
         # Generate safety guarantees
-        safety_guarantees = self._generate_safety_guarantees(df)
+        safety_guarantees = self._generate_safety_guarantees(
+            df,
+            metadata,
+            verified_model_path=verified_model_path,
+            shape_verification_passed=shape_verification_passed,
+        )
 
         # Generate performance metrics
         performance_metrics = self._generate_performance_metrics(df)
 
         # Generate audit trail
-        audit_trail = self._generate_audit_trail(dataset_path, df)
+        audit_trail = self._generate_audit_trail(dataset_path, df, metadata)
 
         # Generate compliance report
-        compliance_report = self._generate_compliance_report(df, compliance_level)
+        compliance_report = self._generate_compliance_report(
+            df,
+            compliance_level,
+            metadata,
+            verified_model_path=verified_model_path,
+            shape_verification_passed=shape_verification_passed,
+        )
 
         # Create bundle
         bundle = SentinelOpsBundle(
@@ -119,21 +137,46 @@ class SentinelOpsBundleGenerator:
 
         return bundle
 
-    def _generate_safety_guarantees(self, df: pd.DataFrame) -> Dict[str, bool]:
-        """Generate safety guarantees for the dataset."""
+    @staticmethod
+    def _shape_safety_evidence(
+        verified_model_path: Optional[str],
+        shape_verification_passed: bool,
+    ) -> bool:
+        """Shape safety requires explicit verification success plus a real model path."""
+        if not shape_verification_passed or verified_model_path is None:
+            return False
+        return Path(verified_model_path).is_file()
+
+    def _generate_safety_guarantees(
+        self,
+        df: pd.DataFrame,
+        metadata: Optional[Any],
+        verified_model_path: Optional[str] = None,
+        shape_verification_passed: bool = False,
+    ) -> Dict[str, bool]:
+        """Generate safety guarantees backed by measured evidence only."""
+        from ds_guard.data_integration import verify_proofhash_metadata
+
         rows = dataframe_to_rows(df)
         counts = self._scan_policy_violations(rows)
         phi_violations = counts["phi"]
         coppa_violations = counts["coppa"]
         gdpr_violations = counts["gdpr"]
 
+        lineage_proof = (
+            metadata is not None and verify_proofhash_metadata(metadata)
+        )
+        shape_safety = self._shape_safety_evidence(
+            verified_model_path, shape_verification_passed
+        )
+
         return {
-            "lineage_proof": True,  # Always true if we have proofhash
+            "lineage_proof": lineage_proof,
             "policy_compliance": phi_violations == 0
             and coppa_violations == 0
             and gdpr_violations == 0,
-            "shape_safety": True,  # Assumed true for datasets
-            "optimizer_stability": True,  # Not applicable to datasets
+            "shape_safety": shape_safety,
+            "optimizer_stability": False,
             "phi_compliance": phi_violations == 0,
             "coppa_compliance": coppa_violations == 0,
             "gdpr_compliance": gdpr_violations == 0,
@@ -164,9 +207,12 @@ class SentinelOpsBundleGenerator:
         }
 
     def _generate_audit_trail(
-        self, dataset_path: str, df: pd.DataFrame
+        self, dataset_path: str, df: pd.DataFrame, metadata: Optional[Any] = None
     ) -> Dict[str, Any]:
         """Generate audit trail for the dataset."""
+        from ds_guard.data_integration import verify_proofhash_metadata
+
+        lineage_checked = metadata is not None and verify_proofhash_metadata(metadata)
         return {
             "dataset_path": dataset_path,
             "processing_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -180,34 +226,42 @@ class SentinelOpsBundleGenerator:
                 "phi_detection": True,
                 "coppa_detection": True,
                 "gdpr_detection": True,
-                "shape_verification": True,
+                "lineage_proofhash_verification": lineage_checked,
+                "shape_verification": False,
             },
             "user": "sentinelops_bundle_generator",
             "version": "1.0.0",
         }
 
     def _generate_compliance_report(
-        self, df: pd.DataFrame, compliance_level: str
+        self,
+        df: pd.DataFrame,
+        compliance_level: str,
+        metadata: Optional[Any] = None,
+        verified_model_path: Optional[str] = None,
+        shape_verification_passed: bool = False,
     ) -> ComplianceReport:
-        """Generate compliance validation report."""
+        """Generate compliance validation report.
+
+        PHI and COPPA never use soft thresholds — zero violations required.
+        Moderate/permissive may only relax GDPR special-category tolerance.
+        """
         rows = dataframe_to_rows(df)
         detailed = self._scan_policy_violations(rows, include_indices=True)
         phi_violations = detailed["phi_indices"]
         coppa_violations = detailed["coppa_indices"]
         gdpr_violations = detailed["gdpr_indices"]
 
-        # Determine compliance based on level
+        # PHI / COPPA: always fail-closed (zero tolerance)
+        phi_compliant = len(phi_violations) == 0
+        coppa_compliant = len(coppa_violations) == 0
+
+        # GDPR: threshold only for non-strict levels (documented honesty)
         if compliance_level == "strict":
-            phi_compliant = len(phi_violations) == 0
-            coppa_compliant = len(coppa_violations) == 0
             gdpr_compliant = len(gdpr_violations) == 0
         elif compliance_level == "moderate":
-            phi_compliant = len(phi_violations) <= len(rows) * 0.01  # Allow 1%
-            coppa_compliant = len(coppa_violations) <= len(rows) * 0.01
-            gdpr_compliant = len(gdpr_violations) <= len(rows) * 0.05  # Allow 5%
-        else:  # permissive
-            phi_compliant = len(phi_violations) <= len(rows) * 0.05
-            coppa_compliant = len(coppa_violations) <= len(rows) * 0.05
+            gdpr_compliant = len(gdpr_violations) <= len(rows) * 0.05
+        else:  # permissive / unknown
             gdpr_compliant = len(gdpr_violations) <= len(rows) * 0.10
 
         overall_compliant = phi_compliant and coppa_compliant and gdpr_compliant
@@ -250,17 +304,26 @@ class SentinelOpsBundleGenerator:
             recommendations.append("Remove data from users under 13 years old")
         if not gdpr_compliant:
             recommendations.append("Review GDPR special category data handling")
+        if compliance_level != "strict":
+            recommendations.append(
+                f"compliance_level={compliance_level!r} softens GDPR thresholds only; "
+                "PHI/COPPA remain zero-tolerance"
+            )
 
         if overall_compliant:
-            recommendations.append("Dataset meets compliance requirements")
+            recommendations.append("Dataset meets configured policy scan thresholds")
+
+        shape_safety = self._shape_safety_evidence(
+            verified_model_path, shape_verification_passed
+        )
 
         return ComplianceReport(
             overall_compliance=overall_compliant,
             phi_compliance=phi_compliant,
             coppa_compliance=coppa_compliant,
             gdpr_compliance=gdpr_compliant,
-            shape_safety=True,  # Assumed true for datasets
-            optimizer_stability=True,  # Not applicable
+            shape_safety=shape_safety,
+            optimizer_stability=False,
             violations=violations,
             recommendations=recommendations,
         )
