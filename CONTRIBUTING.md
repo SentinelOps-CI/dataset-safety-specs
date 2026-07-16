@@ -1,290 +1,96 @@
 # Contributing to Dataset Safety Specifications
 
-Thank you for your interest in contributing to the Dataset Safety Specifications (DSS) framework! This document provides guidelines for contributing to the project.
+Thank you for your interest in contributing. This document is the developer contract for the Lean-first layout used by CI.
 
-## Overview
+## Architecture (read first)
 
-The Dataset Safety Specs framework provides formal verification for:
+| Path | Role |
+| --- | --- |
+| `src/DatasetSafetySpecs/` | **Source of truth** — Lean specs (lineage, policy, optimizer, shape, extract) |
+| `extracted/python/` | **Install target** — generated `ds_guard` package (what `pip install -e .` uses) |
+| `extracted/rust/` | Generated Rust guards |
+| `python/` | Parsers, SentinelOps tooling, regression drivers; `python/ds_guard/` is a **shim only** |
 
-- Dataset lineage with hash-chain consistency
-- Data policy filters (HIPAA PHI, COPPA, GDPR)
-- Optimizer invariants (SGD, AdamW, Lion)
-- Shape safety verification (ONNX/PyTorch)
-- Auto-generated guards (Rust/Python)
+Do not hand-edit generated guard bodies under `extracted/` except via `lake exe extract_guard`. CI fails on drift (`git diff --exit-code extracted/`).
 
-## Development Setup
+On Windows, prefer **WSL/Linux** for `lake build` and `lake exe …`. Native Windows PE/linker quirks are footnotes, not the canonical path.
 
-### Prerequisites
+## Prerequisites
 
-1. **Lean 4**: Install Lean 4.7.0 or later
+1. **Lean 4** (pin in `lean-toolchain`) via [elan](https://github.com/leanprover/elan)
+2. **Python 3.9+** — `pip install -r requirements-dev.txt && pip install -e .`
+3. **Rust** (optional) — for `extracted/rust` tests
+4. **WSL2** on Windows — recommended for Lean executables
 
-   ```bash
-   # Using elan
-   elan install leanprover/lean4:v4.7.0
-   elan default leanprover/lean4:v4.7.0
-   ```
+## Local quality gate
 
-2. **Python 3.8+**: For Python components and ONNX parsing
-
-   ```bash
-   pip install -r requirements-dev.txt
-   ```
-
-3. **Rust**: For Rust guard generation
-   ```bash
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-   ```
-
-### Building the Project
+One command (Linux/macOS/WSL, or Git Bash with `make`):
 
 ```bash
-# Clone the repository
-git clone https://github.com/SentinelOps-CI/dataset-safety-specs.git
-cd dataset-safety-specs
-
-# Install dependencies
-pip install -r requirements-dev.txt
-
-# Build Lean project
-lake build
-
-# Run local quality gates
-pre-commit run --all-files
-lake exe test_suite
+make check
+# equivalent:
+bash scripts/dev_check.sh
 ```
 
-## Project Structure
+This runs: extract-diff, behavioral pytest, extracted/python lint (black/flake8/mypy), cargo test, Lean `test_suite` + lineage regression, and `scripts/semantic_proof_gate.py`.
 
-```
-dataset-safety-specs/
-├── src/DatasetSafetySpecs/          # Lean specifications
-│   ├── Lineage.lean                 # Dataset lineage module
-│   ├── Policy.lean                  # Data policy filters
-│   ├── Optimizer.lean               # Optimizer invariants
-│   ├── Shape.lean                   # Shape safety verifier
-│   └── Guard.lean                   # Guard extractor
-├── python/                          # Python components
-│   ├── ds_guard/                    # Python guard library
-│   └── onnx2lean_shape.py          # ONNX to Lean converter
-├── extracted/                       # Generated guards
-│   ├── rust/                        # Rust guards
-│   └── python/                      # Python guards
-├── docs/                           # Documentation
-└── .github/                        # GitHub workflows and templates
-```
+## Development workflow
 
-## Development Workflow
-
-### 1. Making Changes
-
-1. **Create a feature branch**:
-
+1. Branch from `main`: `git checkout -b feature/your-feature`
+2. Change Lean specs under `src/DatasetSafetySpecs/` (or Python tooling under `python/` when appropriate)
+3. Regenerate guards when Policy/Guard extract surfaces change:
    ```bash
-   git checkout -b feature/your-feature-name
+   lake exe extract_guard
    ```
-
-2. **Make your changes** following the coding standards below
-
-3. **Test your changes**:
-
+4. Verify:
    ```bash
-   # Run Lean tests
+   lake build
    lake exe test_suite
-
-   # Run Python tests
-   python -m pytest python extracted/python/tests
-
-   # Run benchmarks
-   lake exe benchmark_suite
+   python -m pytest python/ extracted/python/tests -m "not slow" \
+     --ignore=python/regression_tests.py -v
+   python scripts/semantic_proof_gate.py
    ```
+5. Open a PR with a clear description and test evidence
 
-4. **Run formatting and lint hooks**:
+## Coding standards
 
-   ```bash
-   pre-commit run --all-files
-   ```
+### Lean
 
-### 2. Submitting Changes
+- One module per file; snake_case defs, PascalCase types
+- No `sorry` in production optimizer/policy/shape modules
+- Document temporary axioms with rationale and a tracking risk id
+- Optimizer theorems must be non-vacuous (CI rejects `x ≤ x + slack` patterns)
 
-1. **Commit your changes** with clear commit messages:
+### Python
 
-   ```bash
-   git commit -m "feat: add new PHI detection pattern"
-   ```
+- Format with Black; lint with flake8; type-check with mypy
+- Behavioral tests preferred over import-only smoke checks
+- Install and test the package from `extracted/python` (via root `pyproject.toml`)
 
-2. **Push to your branch**:
+### Rust
 
-   ```bash
-   git push origin feature/your-feature-name
-   ```
+- `cargo fmt` / `cargo clippy` / `cargo test` under `extracted/rust`
 
-3. **Create a pull request** with:
-   - Clear description of changes
-   - Link to related issues
-   - Test results
-   - Documentation updates
+## Testing guidelines
 
-## Coding Standards
-
-### Lean Code
-
-- **File organization**: One module per file
-- **Naming**: Use snake_case for functions, PascalCase for types
-- **Documentation**: Use docstrings for all public functions
-- **Proofs**: Do not merge production modules containing `sorry`.
-- **Assumptions**: If temporary axioms are introduced, document rationale and tracking issue.
-
-```lean
-/-- Example function with documentation -/
-def example_function (input : String) : Bool :=
-  -- Implementation here
-  true
-
-/-- Example theorem with proof -/
-theorem example_theorem (x : Nat) : x + 0 = x := by
-  simpa
-```
-
-### Python Code
-
-- **Style**: Follow PEP 8, use Black for formatting
-- **Type hints**: Use type hints for all functions
-- **Documentation**: Use docstrings for all functions
-- **Testing**: Write unit tests for new functionality
-
-```python
-def example_function(input_data: str) -> bool:
-    """Example function with documentation.
-
-    Args:
-        input_data: Input string to process
-
-    Returns:
-        True if processing successful
-    """
-    # Implementation here
-    return True
-```
-
-### Rust Code
-
-- **Style**: Use rustfmt for formatting
-- **Documentation**: Use doc comments for public items
-- **Error handling**: Use Result types appropriately
-
-```rust
-/// Example function with documentation
-pub fn example_function(input: &str) -> bool {
-    // Implementation here
-    true
-}
-```
-
-## Testing Guidelines
-
-### Lean Tests
-
-- Write tests for all public functions
-- Test both positive and negative cases
-- Use descriptive test names
-
-```lean
-def test_example_function : IO Bool := do
-  let result := example_function "test"
-  return result = true
-```
-
-### Python Tests
-
-- Use pytest for testing
-- Test edge cases and error conditions
-- Mock external dependencies
-
-```python
-def test_example_function():
-    """Test example function."""
-    assert example_function("test") == True
-    assert example_function("") == False
-```
+- Lean: `lake exe test_suite`, `lake exe lineage_regression_test`, shape fixtures via `shapesafe_verify`
+- Python: pytest under `python/` and `extracted/python/tests` (PHI corpus, lineage hash vectors, guards)
+- Perf / soak: `make soak`, `make perf`, `make perf-slow` (see `docs/CAPABILITY_TEST_PLAN.md`)
+- Rust: `cd extracted/rust && cargo test`
+- Optimizer honesty: `python scripts/semantic_proof_gate.py` (also in `lion_proof_gating.yml`)
+- Windows: prefer WSL for Lean; see capability plan §15
 
 ## Documentation
 
-### Adding Documentation
+- Update `README.md` for user-facing install/claim changes
+- Update `docs/index.md` for API surface changes
+- Keep compliance language honest: executable predicates + corpus evaluation, not “formally verified HIPAA/GDPR”
+- Close finished items in `RISK_REGISTER.md`; do not invent completion percentages
 
-1. **Update README.md** for user-facing changes
-2. **Update docs/index.md** for API changes
-3. **Add docstrings** to all new functions
-4. **Create examples** in the examples/ directory
+## Issue reporting
 
-### Documentation Standards
-
-- Use clear, concise language
-- Include code examples
-- Link to related documentation
-- Keep documentation up to date
-
-## Issue Reporting
-
-### Before Reporting
-
-1. **Search existing issues** to avoid duplicates
-2. **Check the documentation** for solutions
-3. **Try the latest version** from main branch
-
-### Issue Templates
-
-Use the appropriate issue template:
-
-- **[POLICY]**: For data policy and compliance issues
-- **[SHAPE]**: For shape safety verification issues
-- **[BUG]**: For general bugs
-- **[FEATURE]**: For feature requests
-
-### Issue Guidelines
-
-- **Be specific**: Include steps to reproduce
-- **Include context**: Environment, versions, etc.
-- **Provide examples**: Code, data, error messages
-- **Use labels**: Help categorize the issue
-
-## Release Process
-
-### Versioning
-
-We use semantic versioning (MAJOR.MINOR.PATCH):
-
-- **MAJOR**: Breaking changes
-- **MINOR**: New features, backward compatible
-- **PATCH**: Bug fixes, backward compatible
-
-### Release Checklist
-
-1. **Update version** in all relevant files
-2. **Update CHANGELOG.md** with changes
-3. **Run full test suite** and benchmarks
-4. **Create release bundle** using `./bundle.sh bundle`
-5. **Tag the release** with version number
-6. **Publish packages** to PyPI and crates.io (when ready)
-7. **Verify security workflow status** and dependency audits before release cut
-
-## Getting Help
-
-### Resources
-
-- **Documentation**: Check the docs/ directory
-- **Issues**: Search existing issues for solutions
-- **Discussions**: Use GitHub Discussions for questions
-
-### Contact
-
-- **Issues**: Use GitHub Issues for bugs and feature requests
-- **Discussions**: Use GitHub Discussions for questions
-- **Security**: Report security issues privately
-
-## Code of Conduct
-
-We are committed to providing a welcoming and inspiring community for all. Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for details.
+Use the templates under `.github/ISSUE_TEMPLATE/` (`[POLICY]`, `[SHAPE]`, `[BUG]`, `[FEATURE]`). Include repro steps, versions, and fixtures when possible.
 
 ## License
 
-By contributing to Dataset Safety Specifications, you agree that your contributions will be licensed under the MIT License.
+By contributing, you agree that your contributions are licensed under the MIT License.

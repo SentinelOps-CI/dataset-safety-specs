@@ -1,466 +1,98 @@
-# Risk Register - Dataset Safety Specifications
+# Risk Register — Dataset Safety Specifications
 
-## Overview
+Tracks open credibility, compliance, and operational risks. Closed items list what landed; invented “percent complete” metrics are not used.
 
-This document tracks identified risks, mitigation strategies, and associated TODOs/tickets for the Dataset Safety Specifications framework.
+## Closed / mitigated (Wave 1–2 quality remediation)
 
-## Current Context
+| ID | Topic | Resolution |
+| --- | --- | --- |
+| RISK-010 / TODO-037–039 | Vacuous AdamW + constant `signedUnit`; CI completion-% theater | Non-vacuous `adamw_bounded_norm`; `signedUnit := Real.sign`; Nat/Int fixture checks in `OptimizerChecks`; `scripts/semantic_proof_gate.py` + `lion_proof_gating.yml` |
+| Shape soundness | Unsound Gemm fallthrough / permissive `dim_eq` | Constraint unification; fail-closed MatMul/Gemm; wrong-dim fixtures in CI |
+| Lineage integrity | Non-empty-string chain checks | Linked recomputed ETL + `proof_hash`; Lean/Python hash vectors; fail-closed lineage exe |
+| Compliance honesty | Keyword PHI marketed as formal HIPAA; hardcoded SentinelOps `True` | NHS Mod-11; expanded PHI corpus + P/R gates; evidence-based bundle flags; docs demoted claims |
+| CI theater | Import-only Python steps; `\|\| true` on shape convert | Behavioral pytest; lint/test `extracted/python`; `make check` / `scripts/dev_check.sh` |
+| RISK-011 Lean NHS | `valid_nhs_number` required length 9 but received 10 digits → always false | `digits.take 9` for Mod-11; `test_suite` policy now PASS |
+| RISK-012 soft exit | `IO.Process.exit 1` not always propagated by `lake exe` | Throw `IO.userError` in TestSuite / lineage / PHI corpus exes |
 
-The repository now enforces strict CI and proof/security gating with Lean-first extraction.
-Risk tracking should prioritize:
-- replacing temporary assumptions/axioms in proof-critical modules
-- dynamic shape support in formal and parser-integrated paths
-- compliance detection robustness and measurable recall/precision
-- operational hardening for large-scale runtime deployments
+## Open / partial risks
 
-## Risk Categories
+### RISK-001: Dynamic shape support (HIGH) — PARTIAL
 
-### 1. Technical Risks
+**Impact**: Models with unbound batch/sequence dims may still be under-specified after static unification.  
+**Status**: PARTIAL — symbolic dim unify + fail-closed symbolic reshape numel (factor cancel) + ONNX `-1` inferred dim + fail-closed symbolic Slice + `Unsupported` op + **numpy.matmul-style batched MatMul** (3D×2D, 2D×3D, 3D×3D batch broadcast, 4D Attention QK) with batch-conflict reject + **Expand** (1-or-unify) + **Tile** (known×known; symbolic only if repeat=1) + **Resize** (integer or fractional scales with ONNX `floor(in·scale)`, or explicit sizes; reject ROI-as-shape / both attrs / symbolic×scale≠1 / non-positive scales) + **Slice to-end** (missing ends or INT_MAX sentinel when axis known; symbolic still reject) + **Softmax** (shape-preserving with axis normalize) + sound **mask Add broadcast** on Attention score path + **KV past∥present Concat** (unify symbolic batch/heads/dim; sum known seq axis; fail-closed on symbolic seq axis or rank/head conflict; signed axis normalize) + ONNX fixtures (`sound_resize_*`, `sound_resize_frac`, `sound_kv_concat`, `sound_slice_to_end`, `sound_attn_softmax_path`, deliberate `bad_*` incl. `bad_fused_mha` / `bad_custom_op` / `bad_resize_roi`) in CI. Gemm remains 2D-only (fail-closed for rank≠2).  
+**Owner**: TBD  
+**Next / explicit non-goals**: fused MultiHeadAttention / GroupQueryAttention / domain Attention kernels without extractable shape attrs (decomposed QK→Softmax→mask→V path is the supported dialect; fused ops stay `Unsupported` — never Identity); inventing symbolic `past+new` seq lengths; ROI coordinate modes as Resize shape drivers; arbitrary custom/domain ops; spelled-out production exports beyond covered dialects. Do not silent-Identity unknown ops.
 
-#### RISK-001: Dynamic Shape Support
+### RISK-002: PHI detector robustness (MEDIUM) — PARTIAL
 
-**Risk Level**: HIGH  
-**Impact**: Shape verification may fail for models with dynamic dimensions  
-**Probability**: MEDIUM
+**Impact**: Adversarial obfuscation beyond the corpus can evade executable predicates.  
+**Status**: PARTIAL — closed in this wave: ZW/ZWJ strip, finite homoglyph fold, spaced SSN/NHS, bare 9-digit SSN (word-boundary; not mid-run). Corpus + P/R gates + cross-lang parity via extract. Still not claimed: spelled-out digits, full Unicode NFKC/NER, encrypted PHI. Not a formal compliance proof.  
+**Owner**: TBD  
+**Next**: Spelled-digit lexicon only if FP budget allows; keep non-goals explicit.
 
-**Description**: Current shape verification assumes static tensor shapes. Many production models use dynamic shapes (e.g., variable sequence lengths, batch sizes).
+### RISK-003: ETL / proofhash throughput (MEDIUM) — PARTIAL
 
-**Mitigation Strategy**:
+**Impact**: Per-row JSON hashing may not meet large-dataset SLOs.  
+**Status**: PARTIAL — chunked hasher (default chunk 32768) + `test_proofhash_perf.py` floor (2000 rows/s, `slow`) + `scripts/soak_scan.py` + `scripts/measure_perf.py` / `make perf`.  
+**Owner**: TBD  
+**Next**: Columnar digest path if floors slip on CI hardware.
 
-- [ ] Implement dynamic shape inference in `Shape.lean`
-- [ ] Add support for symbolic dimensions in ONNX parsing
-- [ ] Create shape constraint solver for dynamic verification
+### RISK-004: Regulatory change tracking (MEDIUM)
 
-**TODOs**:
+**Impact**: Predicate set may lag new privacy rules.  
+**Status**: OPEN — modular `Policy.lean` helps; no automated regulatory monitor.  
+**Owner**: TBD
 
-- [ ] **TODO-001**: Extend `Shape.infer_shape` to handle dynamic dimensions
-- [ ] **TODO-002**: Add symbolic dimension tracking in `ONNXNode` structure
-- [ ] **TODO-003**: Implement shape constraint propagation
-- [ ] **TODO-004**: Add dynamic shape test cases to regression suite
+### RISK-005: Audit trail depth (MEDIUM)
 
-**Tickets**:
+**Impact**: Auditors may want richer transform justification than proofhash links alone.  
+**Status**: PARTIAL — proofhash + audit metadata present; report UX incomplete.  
+**Owner**: TBD
 
-- [ ] **TICKET-001**: Research symbolic computation libraries for shape solving
-- [ ] **TICKET-002**: Design dynamic shape verification API
-- [ ] **TICKET-003**: Implement shape constraint solver
+### RISK-006: Runtime safety kernel wiring (MEDIUM)
 
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
+**Impact**: Server/K8s may not exercise kernel env vars end-to-end.  
+**Status**: CLOSED (Wave 4) — `RUNTIME_SAFETY_KERNEL` wired in `ds_guard.server`; `/ready` fail-closed; integration tests in `test_server.py`; Docker/K8s set env.  
+**Owner**: TBD
 
-#### RISK-002: Edge-Case PHI Detection
+### RISK-007: Packaging / image honesty (HIGH)
 
-**Risk Level**: CRITICAL  
-**Impact**: PHI data may be missed, leading to compliance violations  
-**Probability**: MEDIUM
+**Impact**: Dockerfile historically expected a missing Rust binary; readiness may be theatrical.  
+**Status**: CLOSED (Wave 4) — Python-primary image; real `/ready`; hardened K8s; `bundle-push` requires CI success for all events + container smoke.  
+**Owner**: TBD
 
-**Description**: Current PHI detection uses simple pattern matching. Edge cases include:
+### RISK-008: Literature-faithful Lion (MEDIUM) — CLOSED (energy bound)
 
-- Obfuscated PHI (e.g., "S-S-N: 123-45-6789")
-- International formats (e.g., UK NHS numbers)
-- Partial matches in larger text fields
-- Encoded/encrypted PHI
+**Impact**: Dual-EMA + decoupled WD must match Chen et al.; vacuous “proven” flags are forbidden.  
+**Status**: CLOSED for modeled update + energy expansion — `lion_update` uses `c = β₁m+(1−β₁)g`, `m' = β₂m+(1−β₂)g`, `w' = w − lr·(sign(c)+λw)`; non-vacuous bound `‖w'‖² ≤ 2‖w‖² + 2·lr²·‖sign(c)+λw‖²`; `is_proven := true`, `experimental_flag := false`. Semantic gate requires dual-EMA + WD and blocks proven-without-WD. Does **not** claim literature convergence rates.  
+**Owner**: TBD  
+**Next**: Optional convergence / Lyapunov analysis is out of scope for this register item.
 
-**Mitigation Strategy**:
+### RISK-009: ONNX edge naming / parser recovery (LOW)
 
-- [ ] Implement comprehensive PHI pattern library
-- [ ] Add fuzzy matching for obfuscated patterns
-- [ ] Create PHI validation test suite
-- [ ] Add international compliance patterns
+**Impact**: Unusual node names or incomplete JSON contracts may fail parse.  
+**Status**: OPEN.  
+**Owner**: TBD
 
-**TODOs**:
+### RISK-010: Bundle / kernel false confidence (HIGH) — closed Wave 4
 
-- [ ] **TODO-005**: Expand PHI patterns in `Policy.lean`
-- [ ] **TODO-006**: Add fuzzy string matching for obfuscated PHI
-- [ ] **TODO-007**: Implement international PHI format support
-- [ ] **TODO-008**: Create PHI edge-case test dataset
+**Impact**: Hardcoded `True` SentinelOps guarantees; path-exists shape_safety; PHI soft thresholds.  
+**Status**: CLOSED — evidence-only guarantees; shape requires `shape_verification_passed`; PHI/COPPA zero-tolerance always; content-bound proofhash verify.
 
-**Tickets**:
+### Windows PE / native lake (MEDIUM) — DOCUMENTED
 
-- [ ] **TICKET-004**: Research international PHI formats and patterns
-- [ ] **TICKET-005**: Design fuzzy matching algorithm for PHI detection
-- [ ] **TICKET-006**: Create comprehensive PHI test corpus
+**Impact**: Native Windows `lake exe` PE link may fail; not a policy bug.  
+**Status**: Documented in README + `docs/CAPABILITY_TEST_PLAN.md` §15; WSL/Linux is canonical. Do not fake link success.
 
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
+## Monitoring
 
-#### RISK-003: ETL Throughput Performance
-
-**Risk Level**: MEDIUM  
-**Impact**: Large datasets may process too slowly for production use  
-**Probability**: HIGH
-
-**Description**: Current ETL processing may not scale to production dataset sizes. Need to profile and optimize:
-
-- Memory usage for large datasets
-- Processing time for complex transforms
-- I/O bottlenecks in proofhash generation
-
-**Mitigation Strategy**:
-
-- [ ] Implement performance profiling framework
-- [ ] Add memory usage monitoring
-- [ ] Optimize proofhash generation
-- [ ] Add parallel processing support
-
-**TODOs**:
-
-- [ ] **TODO-009**: Add performance profiling to `data_integration.py`
-- [ ] **TODO-010**: Implement memory usage tracking
-- [ ] **TODO-011**: Optimize proofhash calculation for large datasets
-- [ ] **TODO-012**: Add parallel processing for ETL transforms
-
-**Tickets**:
-
-- [ ] **TICKET-007**: Design performance profiling framework
-- [ ] **TICKET-008**: Research parallel processing libraries
-- [ ] **TICKET-009**: Implement memory optimization strategies
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-### 2. Compliance Risks
-
-#### RISK-004: Regulatory Changes
-
-**Risk Level**: MEDIUM  
-**Impact**: Framework may become non-compliant with new regulations  
-**Probability**: LOW
-
-**Description**: Data protection regulations evolve. Framework must adapt to:
-
-- New GDPR requirements
-- Updated HIPAA guidelines
-- Emerging privacy laws (e.g., CCPA, LGPD)
-
-**Mitigation Strategy**:
-
-- [ ] Create compliance monitoring system
-- [ ] Implement modular policy framework
-- [ ] Add regulatory update process
-- [ ] Establish compliance SME review process
-
-**TODOs**:
-
-- [ ] **TODO-013**: Design modular policy framework
-- [ ] **TODO-014**: Create compliance monitoring dashboard
-- [ ] **TODO-015**: Implement policy versioning system
-- [ ] **TODO-016**: Add compliance SME review workflow
-
-**Tickets**:
-
-- [ ] **TICKET-010**: Research emerging privacy regulations
-- [ ] **TICKET-011**: Design compliance monitoring system
-- [ ] **TICKET-012**: Establish compliance SME network
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-#### RISK-005: Audit Trail Completeness
-
-**Risk Level**: HIGH  
-**Impact**: Insufficient audit trail may fail compliance audits  
-**Probability**: MEDIUM
-
-**Description**: Current proofhash system may not provide sufficient audit trail for:
-
-- Data lineage tracking
-- Transform justification
-- Compliance decision rationale
-
-**Mitigation Strategy**:
-
-- [ ] Enhance proofhash metadata
-- [ ] Add detailed audit logging
-- [ ] Implement audit trail validation
-- [ ] Create audit report generation
-
-**TODOs**:
-
-- [ ] **TODO-017**: Extend `ProofHashMetadata` with audit fields
-- [ ] **TODO-018**: Implement detailed audit logging
-- [ ] **TODO-019**: Add audit trail validation
-- [ ] **TODO-020**: Create audit report generator
-
-**Tickets**:
-
-- [ ] **TICKET-013**: Design comprehensive audit trail schema
-- [ ] **TICKET-014**: Research audit trail best practices
-- [ ] **TICKET-015**: Implement audit report templates
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-### 3. Integration Risks
-
-#### RISK-006: Runtime Safety Kernel Integration
-
-**Risk Level**: MEDIUM  
-**Impact**: Framework may not integrate with production runtime systems  
-**Probability**: HIGH
-
-**Description**: Current framework is standalone. Need integration with:
-
-- Runtime safety kernels
-- Model asset guards
-- Production ML pipelines
-
-**Mitigation Strategy**:
-
-- [ ] Design integration APIs
-- [ ] Create runtime safety kernel interface
-- [ ] Implement model asset guard hooks
-- [ ] Add production deployment support
-
-**TODOs**:
-
-- [ ] **TODO-021**: Design runtime safety kernel API
-- [ ] **TODO-022**: Implement model asset guard interface
-- [ ] **TODO-023**: Create production deployment guide
-- [ ] **TODO-024**: Add integration test suite
-
-**Tickets**:
-
-- [ ] **TICKET-016**: Research runtime safety kernel architectures
-- [ ] **TICKET-017**: Design model asset guard integration
-- [ ] **TICKET-018**: Create production deployment framework
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-#### RISK-007: SentinelOps Schema Compliance
-
-**Risk Level**: HIGH  
-**Impact**: Framework may not meet SentinelOps compliance requirements  
-**Probability**: MEDIUM
-
-**Description**: Need to ensure framework outputs match SentinelOps compliance schema for:
-
-- Dataset bundles
-- Safety guarantees
-- Performance metrics
-- Audit trails
-
-**Mitigation Strategy**:
-
-- [ ] Implement SentinelOps schema validation
-- [ ] Create compliance bundle generator
-- [ ] Add schema versioning support
-- [ ] Implement compliance testing
-
-**TODOs**:
-
-- [ ] **TODO-025**: Implement SentinelOps schema validation
-- [ ] **TODO-026**: Create compliance bundle generator
-- [ ] **TODO-027**: Add schema versioning
-- [ ] **TODO-028**: Implement compliance testing
-
-**Tickets**:
-
-- [ ] **TICKET-019**: Research SentinelOps compliance requirements
-- [ ] **TICKET-020**: Design compliance bundle schema
-- [ ] **TICKET-021**: Create compliance validation framework
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-### 4. DeepSeek Touch-points
-
-#### RISK-008: Hard Induction Sub-lemmas
-
-**Risk Level**: MEDIUM  
-**Impact**: Complex mathematical proofs may not be completed  
-**Probability**: HIGH
-
-**Description**: Some optimizer invariants require complex mathematical proofs that may be difficult to formalize in Lean.
-
-**Mitigation Strategy**:
-
-- [ ] Break down complex proofs into sub-lemmas
-- [ ] Implement proof automation
-- [ ] Add proof validation
-- [ ] Create proof documentation
-
-**TODOs**:
-
-- [ ] **TODO-029**: Implement Lion optimizer proof sub-lemmas
-- [ ] **TODO-030**: Add proof automation for AdamW
-- [ ] **TODO-031**: Create proof validation framework
-- [ ] **TODO-032**: Document proof strategies
-
-**Tickets**:
-
-- [ ] **TICKET-022**: Research proof automation techniques
-- [ ] **TICKET-023**: Design proof validation framework
-- [ ] **TICKET-024**: Create proof documentation standards
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-#### RISK-009: Public ONNX Node Name Extraction
-
-**Risk Level**: LOW  
-**Impact**: ONNX parsing may fail for models with complex node naming  
-**Probability**: MEDIUM
-
-**Description**: Some ONNX models use complex or non-standard node naming conventions that may break parsing.
-
-**Mitigation Strategy**:
-
-- [ ] Implement robust node name extraction
-- [ ] Add fallback naming strategies
-- [ ] Create node name validation
-- [ ] Add parsing error recovery
-
-**TODOs**:
-
-- [ ] **TODO-033**: Implement robust ONNX node name extraction
-- [ ] **TODO-034**: Add fallback naming strategies
-- [ ] **TODO-035**: Create node name validation
-- [ ] **TODO-036**: Add parsing error recovery
-
-**Tickets**:
-
-- [ ] **TICKET-025**: Research ONNX node naming conventions
-- [ ] **TICKET-026**: Design robust parsing strategies
-- [ ] **TICKET-027**: Create parsing error recovery framework
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-#### RISK-010: Lion Proof Gating in CI
-
-**Risk Level**: MEDIUM  
-**Impact**: CI may fail due to incomplete Lion optimizer proofs  
-**Probability**: HIGH
-
-**Description**: Lion optimizer proofs are experimental and may cause CI failures.
-
-**Mitigation Strategy**:
-
-- [ ] Implement proof gating in CI
-- [ ] Add experimental proof flags
-- [ ] Create proof status tracking
-- [ ] Add proof completion monitoring
-
-**TODOs**:
-
-- [ ] **TODO-037**: Implement Lion proof gating in CI
-- [ ] **TODO-038**: Add experimental proof flags
-- [ ] **TODO-039**: Create proof status tracking
-- [ ] **TODO-040**: Add proof completion monitoring
-
-**Tickets**:
-
-- [ ] **TICKET-028**: Design CI proof gating system
-- [ ] **TICKET-029**: Create proof status tracking framework
-- [ ] **TICKET-030**: Implement proof completion monitoring
-
-**Status**: OPEN  
-**Assigned**: TBD  
-**Due Date**: 2026-Q3
-
-## Risk Monitoring
-
-### Monthly Risk Review
-
-- Review all open risks
-- Update risk probabilities and impacts
-- Assign new TODOs and tickets
-- Track mitigation progress
-
-### Quarterly Risk Assessment
-
-- Assess new risks
-- Update risk register
-- Review mitigation strategies
-- Plan resource allocation
-
-### Annual Risk Planning
-
-- Comprehensive risk review
-- Strategy updates
-- Resource planning
-- Compliance alignment
-
-## Compliance SME Sync/Fuzzing Hooks
-
-### SME Review Process
-
-- [ ] **HOOK-001**: Compliance SME review for policy changes
-- [ ] **HOOK-002**: Legal review for new regulations
-- [ ] **HOOK-003**: Security review for new features
-- [ ] **HOOK-004**: Privacy review for data handling
-
-### Fuzzing Integration
-
-- [ ] **FUZZ-001**: PHI pattern fuzzing for edge cases
-- [ ] **FUZZ-002**: Shape verification fuzzing
-- [ ] **FUZZ-003**: ETL transform fuzzing
-- [ ] **FUZZ-004**: Compliance validation fuzzing
-
-### Automated Testing
-
-- [ ] **AUTO-001**: Automated compliance testing
-- [ ] **AUTO-002**: Performance regression testing
-- [ ] **AUTO-003**: Security vulnerability scanning
-- [ ] **AUTO-004**: Privacy impact assessment
-
-## Risk Metrics
-
-### Risk Exposure
-
-- **Total Risks**: 10
-- **Critical Risks**: 1
-- **High Risks**: 4
-- **Medium Risks**: 4
-- **Low Risks**: 1
-
-### Mitigation Progress
-
-- **Mitigation Strategies Defined**: 10/10
-- **TODOs Created**: 40/40
-- **Tickets Opened**: 30/30
-- **Completed**: 0/70
-
-### Compliance Status
-
-- **Regulatory Alignment**: 80%
-- **Audit Readiness**: 60%
-- **Integration Readiness**: 40%
-- **Proof Completeness**: 70%
-
-## Next Steps
-
-1. **Immediate**:
-
-   - Assign owners to critical and high risks
-   - Begin work on RISK-002 (Edge-Case PHI Detection)
-   - Start RISK-005 (Audit Trail Completeness)
-   - Create milestone plan to retire temporary optimizer proof assumptions
-
-2. **Short-term**:
-
-   - Complete RISK-007 (SentinelOps Schema Compliance)
-   - Begin RISK-010 (Lion Proof Gating in CI)
-   - Start RISK-003 (ETL Throughput Performance)
-
-3. **Medium-term**:
-
-   - Complete RISK-001 (Dynamic Shape Support)
-   - Finish RISK-006 (Runtime Safety Kernel Integration)
-   - Begin RISK-008 (Hard Induction Sub-lemmas)
-
-4. **Long-term**:
-
-   - Complete all remaining risks
-   - Establish ongoing risk monitoring
-   - Implement compliance SME network
+- Monthly: review open risks; close only with evidence (PR/CI/fixtures).
+- Do not report fake “regulatory alignment %”.
+- Capability matrix: `docs/CAPABILITY_TEST_PLAN.md`.
+- Wave 4 focus completed: RISK-007, RISK-006, RISK-010.
+- Wave 5 (this pass): RISK-001/002/003 deepened (still partial); RISK-008 kept experimentally honest; Windows PE limits documented; `measure_perf` harness added.
+- Wave 6: RISK-001 reshape numel fail-closed + ONNX reshape CI; RISK-002 ZW/homoglyph/spaced/bare-9; RISK-008 dual-EMA Lion modeled (λ:=0 experimental).
+- Wave 6 residuals: RISK-001 `-1` reshape + fail-closed symbolic Slice + infer ONNX fixtures; RISK-008 decoupled WD modeled, energy bound proven, `is_proven := true` (not convergence).
+- Wave 7 (RISK-001 push): batched MatMul / Attention-4D / Expand / Tile + dyn-batch ONNX fixtures; Resize remains Unsupported by design.
+- Wave 8 (RISK-001 residuals): Resize (integer scales / sizes), Slice to-end (INT_MAX / missing ends), Softmax axis + Attention Softmax/mask Add path; fused MHA / KV-cache remain Unsupported non-goals.
+- Wave 9 (RISK-001 residuals): fractional Resize with ONNX floor + ROI reject; KV past∥present Concat (known seq sum + symbolic batch unify); fused MHA/GQA/custom domain stay Unsupported with CI reject fixtures; decomposed Attention path remains the supported dialect.
