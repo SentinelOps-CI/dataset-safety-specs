@@ -522,6 +522,41 @@ class PyTorchFXParser:
             self.logger.error(f"Failed to export graph: {e}")
             return False
 
+    def to_lean_json(self, result: Dict[str, Any]) -> Dict[str, Any]:
+        """Convert parse result to Lean-compatible JSON contract."""
+        if not result.get("success"):
+            return {"success": False, "error": result.get("error", "parse failed")}
+
+        graph = result["graph"]
+        return {
+            "success": True,
+            "graph": {
+                "nodes": [
+                    {
+                        "name": node["name"],
+                        "op_type": node.get("target", node["op_type"]),
+                        "inputs": node["inputs"],
+                        "outputs": node["outputs"],
+                        "attributes": [],
+                    }
+                    for node in graph["nodes"]
+                ],
+                "inputs": [
+                    [inp["name"], inp.get("shape", [1, 1])]
+                    for inp in graph["inputs"]
+                ],
+                "outputs": [
+                    [out["name"], out.get("shape", [1, 1])]
+                    for out in graph["outputs"]
+                ],
+                "initializers": [],
+                "inferred_shapes": [
+                    [name, shape]
+                    for name, shape in graph.get("inferred_shapes", {}).items()
+                ],
+            },
+        }
+
 
 def parse_pytorch_model(
     model_path: str,
@@ -539,25 +574,38 @@ def parse_pytorch_model(
 
 
 def main():
-    """Main function for command-line usage."""
+    """Main function: JSON on stdout, stats on stderr."""
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(message)s",
+        stream=sys.stderr,
+    )
+
     if len(sys.argv) < 2:
-        print("Usage: python pytorch_fx_parser.py <model.py> [output.json]")
+        print("Usage: python pytorch_fx_parser.py <model.py> [output.json]", file=sys.stderr)
         sys.exit(1)
 
     model_path = sys.argv[1]
     output_json = sys.argv[2] if len(sys.argv) > 2 else None
 
-    result = parse_pytorch_model(model_path, output_json=output_json)
+    parser = PyTorchFXParser()
+    result = parser.parse_pytorch_model(model_path)
+    lean_payload = parser.to_lean_json(result)
+
+    print(json.dumps(lean_payload))
 
     if result["success"]:
-        print("✓ PyTorch model parsed successfully!")
         stats = result["stats"]
-        print(f"  Nodes: {stats['nodes_extracted']}")
-        print(f"  Parse time: {stats['parse_time']:.3f}s")
+        print("PyTorch model parsed successfully", file=sys.stderr)
+        print(f"  Nodes: {stats['nodes_extracted']}", file=sys.stderr)
+        print(f"  Parse time: {stats['parse_time']:.3f}s", file=sys.stderr)
         if output_json:
-            print(f"  Exported to: {output_json}")
+            with open(output_json, "w") as f:
+                json.dump(lean_payload, f, indent=2)
+            print(f"  Exported to: {output_json}", file=sys.stderr)
+        sys.exit(0)
     else:
-        print(f"✗ Failed to parse PyTorch model: {result['error']}")
+        print(f"Failed to parse PyTorch model: {result['error']}", file=sys.stderr)
         sys.exit(1)
 
 

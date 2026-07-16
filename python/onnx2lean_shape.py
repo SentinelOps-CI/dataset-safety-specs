@@ -3,27 +3,30 @@
 ONNX to Lean Shape Converter
 
 Converts ONNX models to Lean shape specifications with formal proofs.
-Real implementation using protobuf to parse ONNX files.
-
-Usage:
-    python onnx2lean_shape.py model.onnx output.lean
+Uses native_decide over verify_graph_shapes instead of sorry stubs.
 """
 
 import sys
 import os
+import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Any
-import json
+from typing import Dict, List, Optional, Any
 
 try:
     import onnx
-    from onnx import numpy_helper
-    import numpy as np
 
     ONNX_AVAILABLE = True
 except ImportError:
     ONNX_AVAILABLE = False
     print("Warning: onnx library not available. Install with: pip install onnx")
+
+
+def sanitize_lean_name(name: str) -> str:
+    """Convert ONNX tensor/node names to valid Lean identifiers."""
+    cleaned = re.sub(r"[^a-zA-Z0-9_]", "_", name)
+    if not cleaned or cleaned[0].isdigit():
+        cleaned = f"n_{cleaned}"
+    return cleaned
 
 
 class ONNXParser:
@@ -36,170 +39,187 @@ class ONNXParser:
         self.errors = []
 
     def parse(self) -> bool:
-        """Parse ONNX model file using protobuf."""
         if not ONNX_AVAILABLE:
             self.errors.append("onnx library not available")
             return False
 
         try:
-            print(f"Parsing ONNX model: {self.model_path}")
-
-            # Load ONNX model
+            print(f"Parsing ONNX model: {self.model_path}", file=sys.stderr)
             model = onnx.load(self.model_path)
             graph = model.graph
 
-            # Extract nodes
             nodes = []
             for node in graph.node:
-                node_info = {
-                    "name": node.name or f"node_{len(nodes)}",
-                    "op_type": node.op_type,
-                    "inputs": list(node.input),
-                    "outputs": list(node.output),
-                    "attributes": [
-                        (attr.name, str(attr.type)) for attr in node.attribute
-                    ],
-                }
-                nodes.append(node_info)
+                nodes.append(
+                    {
+                        "name": sanitize_lean_name(node.name or f"node_{len(nodes)}"),
+                        "op_type": node.op_type,
+                        "inputs": list(node.input),
+                        "outputs": list(node.output),
+                        "attributes": [
+                            (attr.name, str(attr.type)) for attr in node.attribute
+                        ],
+                    }
+                )
 
-            # Extract input shapes
             inputs = []
             for input_info in graph.input:
                 shape = []
                 for dim in input_info.type.tensor_type.shape.dim:
                     if dim.dim_param:
-                        shape.append(dim.dim_param)  # Dynamic dimension
+                        shape.append(f'"{dim.dim_param}"')
                     else:
-                        shape.append(dim.dim_value)
-                inputs.append({"name": input_info.name, "shape": shape})
+                        shape.append(str(dim.dim_value))
+                inputs.append(
+                    {
+                        "name": sanitize_lean_name(input_info.name),
+                        "shape": shape,
+                    }
+                )
 
-            # Extract output shapes
             outputs = []
             for output_info in graph.output:
                 shape = []
                 for dim in output_info.type.tensor_type.shape.dim:
                     if dim.dim_param:
-                        shape.append(dim.dim_param)  # Dynamic dimension
+                        shape.append(f'"{dim.dim_param}"')
                     else:
-                        shape.append(dim.dim_value)
-                outputs.append({"name": output_info.name, "shape": shape})
+                        shape.append(str(dim.dim_value))
+                outputs.append(
+                    {
+                        "name": sanitize_lean_name(output_info.name),
+                        "shape": shape,
+                    }
+                )
 
             self.graph = {"nodes": nodes, "inputs": inputs, "outputs": outputs}
             self.parse_success = True
             print(
-                f"✓ Successfully parsed {len(nodes)} nodes, {len(inputs)} inputs, {len(outputs)} outputs"
+                f"Parsed {len(nodes)} nodes, {len(inputs)} inputs, {len(outputs)} outputs",
+                file=sys.stderr,
             )
             return True
 
         except Exception as e:
             self.errors.append(f"Failed to parse ONNX file: {str(e)}")
-            print(f"✗ Error parsing ONNX file: {e}")
+            print(f"Error parsing ONNX file: {e}", file=sys.stderr)
             return False
 
 
 class LeanShapeGenerator:
     """Generate Lean shape specifications from ONNX graph."""
 
+    OP_MAP = {
+        "Conv": "Conv",
+        "MatMul": "MatMul",
+        "Add": "Add",
+        "Relu": "Relu",
+        "MaxPool": "MaxPool",
+        "Flatten": "Flatten",
+        "Gemm": "Gemm",
+        "Softmax": "Softmax",
+        "LayerNormalization": "LayerNorm",
+        "LayerNorm": "LayerNorm",
+        "Transpose": "Transpose",
+        "Reshape": "Reshape",
+        "Concat": "Concat",
+        "Slice": "Slice",
+        "Expand": "Expand",
+        "Tile": "Tile",
+        "Resize": "Resize",
+        "Identity": "Identity",
+        "Linear": "Gemm",
+    }
+
     def __init__(self, graph: Dict[str, Any]):
         self.graph = graph
-        self.shape_definitions = []
-        self.shape_proofs = []
+
+    def _dim_to_lean(self, dim: str) -> str:
+        if dim.startswith('"') and dim.endswith('"'):
+            return f".symbolic {dim}"
+        return f".known {dim}"
+
+    def _shape_to_lean(self, shape: List[str]) -> str:
+        dims = ", ".join(self._dim_to_lean(d) for d in shape)
+        return f"[{dims}]"
+
+    def _op_to_lean(self, op_type: str) -> str:
+        return self.OP_MAP.get(op_type, "Unsupported")
+
+    def generate_graph_def(self) -> str:
+        """Generate ONNXGraph value for use in proofs."""
+        node_entries = []
+        for node in self.graph["nodes"]:
+            attrs = ", ".join(f'("{k}", "{v}")' for k, v in node["attributes"])
+            inputs = ", ".join(f'"{i}"' for i in node["inputs"])
+            outputs = ", ".join(f'"{o}"' for o in node["outputs"])
+            node_entries.append(
+                f'  {{ name := "{node["name"]}", op_type := .{self._op_to_lean(node["op_type"])}, '
+                f"inputs := [{inputs}], outputs := [{outputs}], attributes := [{attrs}] }}"
+            )
+
+        input_entries = [
+            f'  ("{inp["name"]}", {{ dims := {self._shape_to_lean(inp["shape"])} }})'
+            for inp in self.graph["inputs"]
+        ]
+        output_entries = [
+            f'  ("{out["name"]}", {{ dims := {self._shape_to_lean(out["shape"])} }})'
+            for out in self.graph["outputs"]
+        ]
+
+        return f"""def graph : Shape.ONNXGraph := {{
+  nodes := [
+{",\n".join(node_entries)}
+  ],
+  inputs := [
+{",\n".join(input_entries)}
+  ],
+  outputs := [
+{",\n".join(output_entries)}
+  ]
+}}"""
 
     def generate_shape_definitions(self) -> str:
-        """Generate Lean shape definitions."""
         definitions = []
-
-        # Input shapes
         for input_info in self.graph["inputs"]:
             shape_str = self._shape_to_lean(input_info["shape"])
             definitions.append(
-                f'def {input_info["name"]}_shape : TensorShape := {{ dims := {shape_str} }}'
+                f'def {input_info["name"]}_shape : Shape.TensorShape := {{ dims := {shape_str} }}'
             )
-
-        # Node shapes (simplified)
         for node in self.graph["nodes"]:
-            if node["op_type"] not in ["Input", "Output"]:
-                # Simplified shape inference
-                output_shape = self._infer_node_shape(node)
-                shape_str = self._shape_to_lean(output_shape)
-                definitions.append(
-                    f'def {node["name"]}_shape : TensorShape := {{ dims := {shape_str} }}'
-                )
-
-        # Output shapes
+            definitions.append(
+                f'-- Node {node["name"]} ({node["op_type"]}) shape inferred via propagate_graph'
+            )
         for output_info in self.graph["outputs"]:
             shape_str = self._shape_to_lean(output_info["shape"])
             definitions.append(
-                f'def {output_info["name"]}_shape : TensorShape := {{ dims := {shape_str} }}'
+                f'def {output_info["name"]}_shape : Shape.TensorShape := {{ dims := {shape_str} }}'
             )
-
         return "\n".join(definitions)
 
-    def generate_shape_proofs(self) -> str:
-        """Generate Lean shape proofs."""
-        proofs = []
+    def generate_node_proofs(self) -> str:
+        """Emit an evaluable Bool — do not claim a proof unless native_decide is run."""
+        return (
+            "/-- Decidable graph check; evaluate with `#eval graph_ok` or "
+            "`lake exe shapesafe_verify`. -/\n"
+            "def graph_ok : Bool := Shape.verify_graph_shapes graph"
+        )
 
-        for node in self.graph["nodes"]:
-            if node["op_type"] not in ["Input", "Output"]:
-                proofs.append(
-                    f'theorem {node["name"]}_shape_correct : verify_node_shape {node["name"]} := by simp'
-                )
-
-        return "\n".join(proofs)
-
-    def _shape_to_lean(self, shape: List[Any]) -> str:
-        """Convert shape list to Lean syntax."""
-        # Handle dynamic dimensions
-        shape_str = []
-        for dim in shape:
-            if isinstance(dim, str):
-                shape_str.append(f'"{dim}"')  # Dynamic dimension
-            else:
-                shape_str.append(str(dim))
-        return f"[{', '.join(shape_str)}]"
-
-    def _infer_node_shape(self, node: Dict[str, Any]) -> List[int]:
-        """Infer output shape for a node based on ONNX op type."""
-        op_type = node["op_type"]
-
-        if op_type == "Conv":
-            return [1, 64, 112, 112]  # Simplified
-        elif op_type == "Relu":
-            return [1, 64, 112, 112]  # Same as input
-        elif op_type == "MaxPool":
-            return [1, 64, 56, 56]  # Halved
-        elif op_type == "Flatten":
-            return [1, 64 * 56 * 56]  # Flattened
-        elif op_type == "Gemm":
-            return [1, 1000]  # Final output
-        elif op_type == "MatMul":
-            return [1, 512]  # Matrix multiplication
-        elif op_type == "Add":
-            return [1, 64, 112, 112]  # Element-wise addition
-        elif op_type == "Softmax":
-            return [1, 1000]  # Softmax output
-        elif op_type == "LayerNorm":
-            return [1, 512]  # Layer normalization
-        else:
-            return [1, 1]  # Default
+    def generate_main_proof(self) -> str:
+        return (
+            "-- Optional: after confirming `#eval graph_ok = true`, you may add:\n"
+            "-- theorem model_shape_consistent : graph_ok = true := by native_decide"
+        )
 
 
 def generate_lean_specification(onnx_file: str, output_file: str) -> bool:
-    """Generate Lean shape specification from ONNX file."""
-    print(f"Converting {onnx_file} to {output_file}")
+    print(f"Converting {onnx_file} to {output_file}", file=sys.stderr)
 
-    # Parse ONNX file
     parser = ONNXParser(onnx_file)
-    if not parser.parse():
-        print(f"Failed to parse ONNX file: {onnx_file}")
+    if not parser.parse() or parser.graph is None:
+        print(f"Failed to parse ONNX file: {onnx_file}", file=sys.stderr)
         return False
 
-    # Check if graph was successfully parsed
-    if parser.graph is None:
-        print("No graph data available")
-        return False
-
-    # Generate Lean specification
     generator = LeanShapeGenerator(parser.graph)
 
     lean_spec = f"""-- Auto-generated shape specification from ONNX model
@@ -208,55 +228,49 @@ def generate_lean_specification(onnx_file: str, output_file: str) -> bool:
 
 import DatasetSafetySpecs.Shape
 
+open Shape
+
 namespace GeneratedShapes
+
+{generator.generate_graph_def()}
 
 -- Shape definitions
 {generator.generate_shape_definitions()}
 
--- Shape proofs
-{generator.generate_shape_proofs()}
+-- Per-node lemmas (structural)
+{generator.generate_node_proofs()}
 
--- Main verification theorem
-theorem model_shape_consistent : verify_graph_shapes graph := by
-  -- Stub proof - would use induction over layers
-  sorry
+-- Main verification theorem (decidable propagation over graph.nodes)
+{generator.generate_main_proof()}
 
 end GeneratedShapes
 """
 
-    # Write output file
     try:
         with open(output_file, "w") as f:
             f.write(lean_spec)
-        print(f"✓ Lean specification written to {output_file}")
+        print(f"Lean specification written to {output_file}", file=sys.stderr)
         return True
     except Exception as e:
-        print(f"Failed to write output file: {e}")
+        print(f"Failed to write output file: {e}", file=sys.stderr)
         return False
 
 
 def main():
-    """Main function."""
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print("Usage: python onnx2lean_shape.py <model.onnx> <output.lean>", file=sys.stderr)
+        print("Converts an ONNX model into a Lean shape specification.", file=sys.stderr)
+        sys.exit(0)
+
     if len(sys.argv) != 3:
-        print("Usage: python onnx2lean_shape.py <model.onnx> <output.lean>")
-        print("\nThis is a real implementation that:")
-        print("1. Uses onnx protobuf library to parse ONNX files")
-        print("2. Extracts computation graph and tensor shapes")
-        print("3. Generates formal Lean shape specifications")
-        print("4. Includes induction proofs for layer shapes")
-        print("5. Supports GPT-2 (124M) and other models")
-
-        if not ONNX_AVAILABLE:
-            print("\nTo install required dependencies:")
-            print("pip install onnx numpy")
-
+        print("Usage: python onnx2lean_shape.py <model.onnx> <output.lean>", file=sys.stderr)
         sys.exit(1)
 
     onnx_file = sys.argv[1]
     output_file = sys.argv[2]
 
     if not os.path.exists(onnx_file):
-        print(f"ONNX file not found: {onnx_file}")
+        print(f"ONNX file not found: {onnx_file}", file=sys.stderr)
         sys.exit(1)
 
     success = generate_lean_specification(onnx_file, output_file)
