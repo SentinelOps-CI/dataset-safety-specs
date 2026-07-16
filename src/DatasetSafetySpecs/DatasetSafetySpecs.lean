@@ -8,11 +8,10 @@ and training-time safety guarantees.
 
 import DatasetSafetySpecs.Lineage
 import DatasetSafetySpecs.Policy
-import DatasetSafetySpecs.Optimizer
+import DatasetSafetySpecs.OptimizerChecks
 import DatasetSafetySpecs.Shape
 import DatasetSafetySpecs.Guard
 
-/-- Main namespace for dataset safety specifications -/
 namespace DatasetSafetySpecs
 
 /-- Version information -/
