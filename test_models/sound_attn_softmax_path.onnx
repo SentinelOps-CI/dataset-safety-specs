@@ -1,0 +1,43 @@
+create_shape_fixtures:½
+
+Q
+KTscoresqk"MatMul
+2
+scoresprobssm"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+probs
+MASKmaskedmask"Add
+
+masked
+VYav"MatMulsound_attn_softmax_pathZ
+Q
+
+
+
+
+Z
+KT
+
+
+
+
+Z
+MASK
+
+
+
+
+Z
+V
+
+
+
+
+b
+Y
+
+
+
+
+B
