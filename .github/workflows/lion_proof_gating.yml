@@ -6,11 +6,21 @@ on:
     paths:
       - "src/DatasetSafetySpecs/OptimizerInduction.lean"
       - "src/DatasetSafetySpecs/Optimizer.lean"
+      - "src/DatasetSafetySpecs/OptimizerLemmas.lean"
+      - "src/DatasetSafetySpecs/OptimizerChecks.lean"
+      - "scripts/semantic_proof_gate.py"
+      - "lakefile.lean"
+      - ".github/workflows/lion_proof_gating.yml"
   pull_request:
     branches: [main]
     paths:
       - "src/DatasetSafetySpecs/OptimizerInduction.lean"
       - "src/DatasetSafetySpecs/Optimizer.lean"
+      - "src/DatasetSafetySpecs/OptimizerLemmas.lean"
+      - "src/DatasetSafetySpecs/OptimizerChecks.lean"
+      - "scripts/semantic_proof_gate.py"
+      - "lakefile.lean"
+      - ".github/workflows/lion_proof_gating.yml"
 
 jobs:
   lion-proof-gating:
@@ -22,22 +32,13 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup Lean
-        run: |
-          wget https://github.com/leanprover/lean4/releases/download/v4.7.0/lean-4.7.0-linux.tar.gz
-          tar -xzf lean-4.7.0-linux.tar.gz
-          echo "$PWD/lean-4.7.0-linux/bin" >> $GITHUB_PATH
+        uses: leanprover/lean-action@v1
 
       - name: Build Lean project
         run: lake build
 
-      - name: Enforce proof completeness
-        run: |
-          echo "Checking for incomplete proof markers in production modules..."
-          if grep -R --line-number "sorry" src/DatasetSafetySpecs/Optimizer.lean src/DatasetSafetySpecs/OptimizerInduction.lean; then
-            echo "Incomplete proofs detected in production optimizer modules."
-            exit 1
-          fi
-          echo "No incomplete proof markers found."
+      - name: Semantic proof honesty gate
+        run: python3 scripts/semantic_proof_gate.py
 
       - name: Run Lion proof tests
         run: |
@@ -51,8 +52,11 @@ jobs:
           Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)
 
           ## Proof Status
-          - Incomplete proofs in optimizer modules: false
-          - CI gate: strict
+          - Semantic vacuous-bound gate: passed
+          - signedUnit argument dependence: enforced
+          - Incomplete proofs (sorry) in optimizer modules: false
+          - Undocumented axioms in optimizer modules: false
+          - Completion-percentage theater: removed
           - Lion proof tests: executed
           EOF
 
@@ -61,87 +65,3 @@ jobs:
         with:
           name: lion-proof-report
           path: lion_proof_report.md
-
-  proof-completion-tracking:
-    runs-on: ubuntu-latest
-    needs: lion-proof-gating
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Lean
-        run: |
-          wget https://github.com/leanprover/lean4/releases/download/v4.7.0/lean-4.7.0-linux.tar.gz
-          tar -xzf lean-4.7.0-linux.tar.gz
-          echo "$PWD/lean-4.7.0-linux/bin" >> $GITHUB_PATH
-
-      - name: Build Lean project
-        run: lake build
-
-      - name: Analyze proof completion
-        run: |
-          echo "Analyzing Lion proof completion..."
-
-          # Count sorry statements
-          sorry_count=$(grep -c "sorry" src/DatasetSafetySpecs/OptimizerInduction.lean || echo "0")
-
-          # Count total theorems
-          theorem_count=$(grep -c "theorem" src/DatasetSafetySpecs/OptimizerInduction.lean || echo "0")
-
-          # Calculate completion percentage
-          if [ "$theorem_count" -gt 0 ]; then
-            completion_percentage=$(( 100 - (sorry_count * 100 / theorem_count) ))
-          else
-            completion_percentage=0
-          fi
-
-          echo "Proof completion analysis:"
-          echo "  Total theorems: $theorem_count"
-          echo "  Incomplete proofs (sorry): $sorry_count"
-          echo "  Completion percentage: ${completion_percentage}%"
-
-          # Create completion report
-          cat > proof_completion_report.md << EOF
-          # Lion Proof Completion Report
-
-          Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)
-
-          ## Statistics
-          - Total theorems: $theorem_count
-          - Incomplete proofs: $sorry_count
-          - Completion percentage: ${completion_percentage}%
-
-          ## Progress Tracking
-          EOF
-
-          if [ "$completion_percentage" -eq 100 ]; then
-            cat >> proof_completion_report.md << EOF
-          ✅ **All proofs complete!**
-
-          The Lion optimizer proofs are 100% complete and ready for production.
-          EOF
-          elif [ "$completion_percentage" -ge 80 ]; then
-            cat >> proof_completion_report.md << EOF
-          🟡 **Nearly complete (${completion_percentage}%)**
-
-          Most proofs are complete. Only $sorry_count remaining.
-          EOF
-          elif [ "$completion_percentage" -ge 50 ]; then
-            cat >> proof_completion_report.md << EOF
-          🟠 **In progress (${completion_percentage}%)**
-
-          Good progress made. $sorry_count proofs still need completion.
-          EOF
-          else
-            cat >> proof_completion_report.md << EOF
-          🔴 **Early development (${completion_percentage}%)**
-
-          Most proofs still need completion. $sorry_count remaining.
-          EOF
-          fi
-
-      - name: Upload completion report
-        uses: actions/upload-artifact@v4
-        with:
-          name: proof-completion-report
-          path: proof_completion_report.md
