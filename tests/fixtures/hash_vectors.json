@@ -1,0 +1,35 @@
+{
+  "description": "Shared Lean/Python Hash.hash_strings vectors (implementation conformance, not FIPS proof)",
+  "vectors": [
+    {
+      "label": "empty_list",
+      "input": [],
+      "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "empty_string",
+      "input": [""],
+      "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "single_a",
+      "input": ["a"],
+      "expected": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+    },
+    {
+      "label": "abc",
+      "input": ["abc"],
+      "expected": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "label": "two_lines_a_b",
+      "input": ["a", "b"],
+      "expected": "7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78"
+    },
+    {
+      "label": "proof_components",
+      "input": ["inh", "filter", "outh"],
+      "expected": "d5031d67e5443bb85d7c10110fd1d6b489e4d2855e2ce944f1380130aee892c5"
+    }
+  ]
+}

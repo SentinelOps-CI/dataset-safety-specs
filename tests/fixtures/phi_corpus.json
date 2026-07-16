@@ -1,0 +1,2081 @@
+{
+  "description": "PHI detection corpus for precision/recall regression (positive/negative/obfuscated). Covered: ZW/ZWJ strip, finite homoglyph fold, spaced SSN/NHS, bare 9-digit SSN. Still not claimed: spelled-out digits, full Unicode NFKC, NER, encrypted PHI \u2014 see docs/CAPABILITY_TEST_PLAN.md RISK-002.",
+  "positive": [
+    {
+      "text": "123-45-6789",
+      "label": "ssn_raw"
+    },
+    {
+      "text": "SSN: 123-45-6789",
+      "label": "ssn_labeled"
+    },
+    {
+      "text": "MR12345",
+      "label": "medical_record"
+    },
+    {
+      "text": "MRN-987654",
+      "label": "mrn_dash"
+    },
+    {
+      "text": "Patient diagnosis: diabetes",
+      "label": "diagnosis"
+    },
+    {
+      "text": "social security number on file",
+      "label": "ssn_keyword"
+    },
+    {
+      "text": "EMAIL ADDRESS: patient@example.com",
+      "label": "email_casefold"
+    },
+    {
+      "text": "date of birth 1980-01-01",
+      "label": "dob_phrase"
+    },
+    {
+      "text": "phone number 555-0100",
+      "label": "phone_phrase"
+    },
+    {
+      "text": "health plan member id 998877",
+      "label": "health_plan"
+    },
+    {
+      "text": "prescription for metformin",
+      "label": "prescription"
+    },
+    {
+      "text": "treatment plan updated",
+      "label": "treatment"
+    },
+    {
+      "text": "patient name John Doe",
+      "label": "patient_name"
+    },
+    {
+      "text": "full name: Jane Smith",
+      "label": "full_name"
+    },
+    {
+      "text": "home address 123 Main St",
+      "label": "address"
+    },
+    {
+      "text": "medical record number on chart",
+      "label": "mr_keyword"
+    },
+    {
+      "text": "insurance id ABC123",
+      "label": "insurance"
+    },
+    {
+      "text": "fingerprint scan required",
+      "label": "biometric"
+    },
+    {
+      "text": "ipv4 192.168.0.1 in note",
+      "label": "ip_address"
+    },
+    {
+      "text": "vin 1HGCM82633A004352",
+      "label": "vehicle_id"
+    },
+    {
+      "text": "1000000001",
+      "label": "nhs_valid_0"
+    },
+    {
+      "text": "NHS number 1000000001",
+      "label": "nhs_prefixed_0"
+    },
+    {
+      "text": "1000000028",
+      "label": "nhs_valid_1"
+    },
+    {
+      "text": "NHS number 1000000028",
+      "label": "nhs_prefixed_1"
+    },
+    {
+      "text": "1000000036",
+      "label": "nhs_valid_2"
+    },
+    {
+      "text": "NHS number 1000000036",
+      "label": "nhs_prefixed_2"
+    },
+    {
+      "text": "1000000044",
+      "label": "nhs_valid_3"
+    },
+    {
+      "text": "NHS number 1000000044",
+      "label": "nhs_prefixed_3"
+    },
+    {
+      "text": "1000000052",
+      "label": "nhs_valid_4"
+    },
+    {
+      "text": "NHS number 1000000052",
+      "label": "nhs_prefixed_4"
+    },
+    {
+      "text": "MRN-1000",
+      "label": "mrn_seq_0"
+    },
+    {
+      "text": "MRN-1001",
+      "label": "mrn_seq_1"
+    },
+    {
+      "text": "MRN-1002",
+      "label": "mrn_seq_2"
+    },
+    {
+      "text": "MRN-1003",
+      "label": "mrn_seq_3"
+    },
+    {
+      "text": "MRN-1004",
+      "label": "mrn_seq_4"
+    },
+    {
+      "text": "MRN-1005",
+      "label": "mrn_seq_5"
+    },
+    {
+      "text": "MRN-1006",
+      "label": "mrn_seq_6"
+    },
+    {
+      "text": "MRN-1007",
+      "label": "mrn_seq_7"
+    },
+    {
+      "text": "MRN-1008",
+      "label": "mrn_seq_8"
+    },
+    {
+      "text": "MRN-1009",
+      "label": "mrn_seq_9"
+    },
+    {
+      "text": "MRN-1010",
+      "label": "mrn_seq_10"
+    },
+    {
+      "text": "MRN-1011",
+      "label": "mrn_seq_11"
+    },
+    {
+      "text": "MRN-1012",
+      "label": "mrn_seq_12"
+    },
+    {
+      "text": "MRN-1013",
+      "label": "mrn_seq_13"
+    },
+    {
+      "text": "MRN-1014",
+      "label": "mrn_seq_14"
+    },
+    {
+      "text": "MRN-1015",
+      "label": "mrn_seq_15"
+    },
+    {
+      "text": "MRN-1016",
+      "label": "mrn_seq_16"
+    },
+    {
+      "text": "MRN-1017",
+      "label": "mrn_seq_17"
+    },
+    {
+      "text": "MRN-1018",
+      "label": "mrn_seq_18"
+    },
+    {
+      "text": "MRN-1019",
+      "label": "mrn_seq_19"
+    },
+    {
+      "text": "MRN-1020",
+      "label": "mrn_seq_20"
+    },
+    {
+      "text": "MRN-1021",
+      "label": "mrn_seq_21"
+    },
+    {
+      "text": "MRN-1022",
+      "label": "mrn_seq_22"
+    },
+    {
+      "text": "MRN-1023",
+      "label": "mrn_seq_23"
+    },
+    {
+      "text": "MRN-1024",
+      "label": "mrn_seq_24"
+    },
+    {
+      "text": "MRN-1025",
+      "label": "mrn_seq_25"
+    },
+    {
+      "text": "MRN-1026",
+      "label": "mrn_seq_26"
+    },
+    {
+      "text": "MRN-1027",
+      "label": "mrn_seq_27"
+    },
+    {
+      "text": "MRN-1028",
+      "label": "mrn_seq_28"
+    },
+    {
+      "text": "MRN-1029",
+      "label": "mrn_seq_29"
+    },
+    {
+      "text": "MRN-1030",
+      "label": "mrn_seq_30"
+    },
+    {
+      "text": "MRN-1031",
+      "label": "mrn_seq_31"
+    },
+    {
+      "text": "MRN-1032",
+      "label": "mrn_seq_32"
+    },
+    {
+      "text": "MRN-1033",
+      "label": "mrn_seq_33"
+    },
+    {
+      "text": "MRN-1034",
+      "label": "mrn_seq_34"
+    },
+    {
+      "text": "MRN-1035",
+      "label": "mrn_seq_35"
+    },
+    {
+      "text": "MRN-1036",
+      "label": "mrn_seq_36"
+    },
+    {
+      "text": "MRN-1037",
+      "label": "mrn_seq_37"
+    },
+    {
+      "text": "MRN-1038",
+      "label": "mrn_seq_38"
+    },
+    {
+      "text": "MRN-1039",
+      "label": "mrn_seq_39"
+    },
+    {
+      "text": "MRN-1040",
+      "label": "mrn_seq_40"
+    },
+    {
+      "text": "MRN-1041",
+      "label": "mrn_seq_41"
+    },
+    {
+      "text": "MRN-1042",
+      "label": "mrn_seq_42"
+    },
+    {
+      "text": "MRN-1043",
+      "label": "mrn_seq_43"
+    },
+    {
+      "text": "MRN-1044",
+      "label": "mrn_seq_44"
+    },
+    {
+      "text": "MRN-1045",
+      "label": "mrn_seq_45"
+    },
+    {
+      "text": "MRN-1046",
+      "label": "mrn_seq_46"
+    },
+    {
+      "text": "MRN-1047",
+      "label": "mrn_seq_47"
+    },
+    {
+      "text": "MRN-1048",
+      "label": "mrn_seq_48"
+    },
+    {
+      "text": "MRN-1049",
+      "label": "mrn_seq_49"
+    },
+    {
+      "text": "MRN-1050",
+      "label": "mrn_seq_50"
+    },
+    {
+      "text": "MRN-1051",
+      "label": "mrn_seq_51"
+    },
+    {
+      "text": "MRN-1052",
+      "label": "mrn_seq_52"
+    },
+    {
+      "text": "MRN-1053",
+      "label": "mrn_seq_53"
+    },
+    {
+      "text": "MRN-1054",
+      "label": "mrn_seq_54"
+    },
+    {
+      "text": "MRN-1055",
+      "label": "mrn_seq_55"
+    },
+    {
+      "text": "MRN-1056",
+      "label": "mrn_seq_56"
+    },
+    {
+      "text": "MRN-1057",
+      "label": "mrn_seq_57"
+    },
+    {
+      "text": "MRN-1058",
+      "label": "mrn_seq_58"
+    },
+    {
+      "text": "MRN-1059",
+      "label": "mrn_seq_59"
+    },
+    {
+      "text": "SSN: 100-20-1000",
+      "label": "ssn_seq_0"
+    },
+    {
+      "text": "SSN: 101-21-1001",
+      "label": "ssn_seq_1"
+    },
+    {
+      "text": "SSN: 102-22-1002",
+      "label": "ssn_seq_2"
+    },
+    {
+      "text": "SSN: 103-23-1003",
+      "label": "ssn_seq_3"
+    },
+    {
+      "text": "SSN: 104-24-1004",
+      "label": "ssn_seq_4"
+    },
+    {
+      "text": "SSN: 105-25-1005",
+      "label": "ssn_seq_5"
+    },
+    {
+      "text": "SSN: 106-26-1006",
+      "label": "ssn_seq_6"
+    },
+    {
+      "text": "SSN: 107-27-1007",
+      "label": "ssn_seq_7"
+    },
+    {
+      "text": "SSN: 108-28-1008",
+      "label": "ssn_seq_8"
+    },
+    {
+      "text": "SSN: 109-29-1009",
+      "label": "ssn_seq_9"
+    },
+    {
+      "text": "SSN: 110-30-1010",
+      "label": "ssn_seq_10"
+    },
+    {
+      "text": "SSN: 111-31-1011",
+      "label": "ssn_seq_11"
+    },
+    {
+      "text": "SSN: 112-32-1012",
+      "label": "ssn_seq_12"
+    },
+    {
+      "text": "SSN: 113-33-1013",
+      "label": "ssn_seq_13"
+    },
+    {
+      "text": "SSN: 114-34-1014",
+      "label": "ssn_seq_14"
+    },
+    {
+      "text": "SSN: 115-35-1015",
+      "label": "ssn_seq_15"
+    },
+    {
+      "text": "SSN: 116-36-1016",
+      "label": "ssn_seq_16"
+    },
+    {
+      "text": "SSN: 117-37-1017",
+      "label": "ssn_seq_17"
+    },
+    {
+      "text": "SSN: 118-38-1018",
+      "label": "ssn_seq_18"
+    },
+    {
+      "text": "SSN: 119-39-1019",
+      "label": "ssn_seq_19"
+    },
+    {
+      "text": "SSN: 120-40-1020",
+      "label": "ssn_seq_20"
+    },
+    {
+      "text": "SSN: 121-41-1021",
+      "label": "ssn_seq_21"
+    },
+    {
+      "text": "SSN: 122-42-1022",
+      "label": "ssn_seq_22"
+    },
+    {
+      "text": "SSN: 123-43-1023",
+      "label": "ssn_seq_23"
+    },
+    {
+      "text": "SSN: 124-44-1024",
+      "label": "ssn_seq_24"
+    },
+    {
+      "text": "SSN: 125-45-1025",
+      "label": "ssn_seq_25"
+    },
+    {
+      "text": "SSN: 126-46-1026",
+      "label": "ssn_seq_26"
+    },
+    {
+      "text": "SSN: 127-47-1027",
+      "label": "ssn_seq_27"
+    },
+    {
+      "text": "SSN: 128-48-1028",
+      "label": "ssn_seq_28"
+    },
+    {
+      "text": "SSN: 129-49-1029",
+      "label": "ssn_seq_29"
+    },
+    {
+      "text": "SSN: 130-50-1030",
+      "label": "ssn_seq_30"
+    },
+    {
+      "text": "SSN: 131-51-1031",
+      "label": "ssn_seq_31"
+    },
+    {
+      "text": "SSN: 132-52-1032",
+      "label": "ssn_seq_32"
+    },
+    {
+      "text": "SSN: 133-53-1033",
+      "label": "ssn_seq_33"
+    },
+    {
+      "text": "SSN: 134-54-1034",
+      "label": "ssn_seq_34"
+    },
+    {
+      "text": "SSN: 135-55-1035",
+      "label": "ssn_seq_35"
+    },
+    {
+      "text": "SSN: 136-56-1036",
+      "label": "ssn_seq_36"
+    },
+    {
+      "text": "SSN: 137-57-1037",
+      "label": "ssn_seq_37"
+    },
+    {
+      "text": "SSN: 138-58-1038",
+      "label": "ssn_seq_38"
+    },
+    {
+      "text": "SSN: 139-59-1039",
+      "label": "ssn_seq_39"
+    },
+    {
+      "text": "patient id PX-5000",
+      "label": "patient_id_0"
+    },
+    {
+      "text": "patient id PX-5001",
+      "label": "patient_id_1"
+    },
+    {
+      "text": "patient id PX-5002",
+      "label": "patient_id_2"
+    },
+    {
+      "text": "patient id PX-5003",
+      "label": "patient_id_3"
+    },
+    {
+      "text": "patient id PX-5004",
+      "label": "patient_id_4"
+    },
+    {
+      "text": "patient id PX-5005",
+      "label": "patient_id_5"
+    },
+    {
+      "text": "patient id PX-5006",
+      "label": "patient_id_6"
+    },
+    {
+      "text": "patient id PX-5007",
+      "label": "patient_id_7"
+    },
+    {
+      "text": "patient id PX-5008",
+      "label": "patient_id_8"
+    },
+    {
+      "text": "patient id PX-5009",
+      "label": "patient_id_9"
+    },
+    {
+      "text": "patient id PX-5010",
+      "label": "patient_id_10"
+    },
+    {
+      "text": "patient id PX-5011",
+      "label": "patient_id_11"
+    },
+    {
+      "text": "patient id PX-5012",
+      "label": "patient_id_12"
+    },
+    {
+      "text": "patient id PX-5013",
+      "label": "patient_id_13"
+    },
+    {
+      "text": "patient id PX-5014",
+      "label": "patient_id_14"
+    },
+    {
+      "text": "patient id PX-5015",
+      "label": "patient_id_15"
+    },
+    {
+      "text": "patient id PX-5016",
+      "label": "patient_id_16"
+    },
+    {
+      "text": "patient id PX-5017",
+      "label": "patient_id_17"
+    },
+    {
+      "text": "patient id PX-5018",
+      "label": "patient_id_18"
+    },
+    {
+      "text": "patient id PX-5019",
+      "label": "patient_id_19"
+    },
+    {
+      "text": "patient id PX-5020",
+      "label": "patient_id_20"
+    },
+    {
+      "text": "patient id PX-5021",
+      "label": "patient_id_21"
+    },
+    {
+      "text": "patient id PX-5022",
+      "label": "patient_id_22"
+    },
+    {
+      "text": "patient id PX-5023",
+      "label": "patient_id_23"
+    },
+    {
+      "text": "patient id PX-5024",
+      "label": "patient_id_24"
+    },
+    {
+      "text": "patient id PX-5025",
+      "label": "patient_id_25"
+    },
+    {
+      "text": "patient id PX-5026",
+      "label": "patient_id_26"
+    },
+    {
+      "text": "patient id PX-5027",
+      "label": "patient_id_27"
+    },
+    {
+      "text": "patient id PX-5028",
+      "label": "patient_id_28"
+    },
+    {
+      "text": "patient id PX-5029",
+      "label": "patient_id_29"
+    },
+    {
+      "text": "diagnosis code DX-0",
+      "label": "diagnosis_0"
+    },
+    {
+      "text": "diagnosis code DX-1",
+      "label": "diagnosis_1"
+    },
+    {
+      "text": "diagnosis code DX-2",
+      "label": "diagnosis_2"
+    },
+    {
+      "text": "diagnosis code DX-3",
+      "label": "diagnosis_3"
+    },
+    {
+      "text": "diagnosis code DX-4",
+      "label": "diagnosis_4"
+    },
+    {
+      "text": "diagnosis code DX-5",
+      "label": "diagnosis_5"
+    },
+    {
+      "text": "diagnosis code DX-6",
+      "label": "diagnosis_6"
+    },
+    {
+      "text": "diagnosis code DX-7",
+      "label": "diagnosis_7"
+    },
+    {
+      "text": "diagnosis code DX-8",
+      "label": "diagnosis_8"
+    },
+    {
+      "text": "diagnosis code DX-9",
+      "label": "diagnosis_9"
+    },
+    {
+      "text": "diagnosis code DX-10",
+      "label": "diagnosis_10"
+    },
+    {
+      "text": "diagnosis code DX-11",
+      "label": "diagnosis_11"
+    },
+    {
+      "text": "diagnosis code DX-12",
+      "label": "diagnosis_12"
+    },
+    {
+      "text": "diagnosis code DX-13",
+      "label": "diagnosis_13"
+    },
+    {
+      "text": "diagnosis code DX-14",
+      "label": "diagnosis_14"
+    },
+    {
+      "text": "diagnosis code DX-15",
+      "label": "diagnosis_15"
+    },
+    {
+      "text": "diagnosis code DX-16",
+      "label": "diagnosis_16"
+    },
+    {
+      "text": "diagnosis code DX-17",
+      "label": "diagnosis_17"
+    },
+    {
+      "text": "diagnosis code DX-18",
+      "label": "diagnosis_18"
+    },
+    {
+      "text": "diagnosis code DX-19",
+      "label": "diagnosis_19"
+    },
+    {
+      "text": "diagnosis code DX-20",
+      "label": "diagnosis_20"
+    },
+    {
+      "text": "diagnosis code DX-21",
+      "label": "diagnosis_21"
+    },
+    {
+      "text": "diagnosis code DX-22",
+      "label": "diagnosis_22"
+    },
+    {
+      "text": "diagnosis code DX-23",
+      "label": "diagnosis_23"
+    },
+    {
+      "text": "diagnosis code DX-24",
+      "label": "diagnosis_24"
+    }
+  ],
+  "negative": [
+    {
+      "text": "order-12345",
+      "label": "order_id"
+    },
+    {
+      "text": "age 25",
+      "label": "demographic"
+    },
+    {
+      "text": "no sensitive data here",
+      "label": "clean"
+    },
+    {
+      "text": "12345",
+      "label": "short_number"
+    },
+    {
+      "text": "invoice total $1234.56",
+      "label": "currency"
+    },
+    {
+      "text": "room 4010",
+      "label": "room_number"
+    },
+    {
+      "text": "batch id BATCH-2024-001",
+      "label": "batch_id"
+    },
+    {
+      "text": "timestamp 2024-07-15T12:00:00Z",
+      "label": "timestamp"
+    },
+    {
+      "text": "employee count 250",
+      "label": "metric"
+    },
+    {
+      "text": "score 98.6 percent",
+      "label": "score"
+    },
+    {
+      "text": "reference arxiv preprint",
+      "label": "academic_ref"
+    },
+    {
+      "text": "user company internal handle",
+      "label": "internal_handle"
+    },
+    {
+      "text": "public dataset description",
+      "label": "generic_text"
+    },
+    {
+      "text": "1234567890",
+      "label": "invalid_nhs_static_0"
+    },
+    {
+      "text": "4010232138",
+      "label": "invalid_nhs_static_1"
+    },
+    {
+      "text": "9999999998",
+      "label": "invalid_nhs_static_2"
+    },
+    {
+      "text": "tracking-10000000000",
+      "label": "tracking_0"
+    },
+    {
+      "text": "tracking-10000000001",
+      "label": "tracking_1"
+    },
+    {
+      "text": "tracking-10000000002",
+      "label": "tracking_2"
+    },
+    {
+      "text": "tracking-10000000003",
+      "label": "tracking_3"
+    },
+    {
+      "text": "tracking-10000000004",
+      "label": "tracking_4"
+    },
+    {
+      "text": "tracking-10000000005",
+      "label": "tracking_5"
+    },
+    {
+      "text": "tracking-10000000006",
+      "label": "tracking_6"
+    },
+    {
+      "text": "tracking-10000000007",
+      "label": "tracking_7"
+    },
+    {
+      "text": "tracking-10000000008",
+      "label": "tracking_8"
+    },
+    {
+      "text": "tracking-10000000009",
+      "label": "tracking_9"
+    },
+    {
+      "text": "tracking-10000000010",
+      "label": "tracking_10"
+    },
+    {
+      "text": "tracking-10000000011",
+      "label": "tracking_11"
+    },
+    {
+      "text": "tracking-10000000012",
+      "label": "tracking_12"
+    },
+    {
+      "text": "tracking-10000000013",
+      "label": "tracking_13"
+    },
+    {
+      "text": "tracking-10000000014",
+      "label": "tracking_14"
+    },
+    {
+      "text": "tracking-10000000015",
+      "label": "tracking_15"
+    },
+    {
+      "text": "tracking-10000000016",
+      "label": "tracking_16"
+    },
+    {
+      "text": "tracking-10000000017",
+      "label": "tracking_17"
+    },
+    {
+      "text": "tracking-10000000018",
+      "label": "tracking_18"
+    },
+    {
+      "text": "tracking-10000000019",
+      "label": "tracking_19"
+    },
+    {
+      "text": "tracking-10000000020",
+      "label": "tracking_20"
+    },
+    {
+      "text": "tracking-10000000021",
+      "label": "tracking_21"
+    },
+    {
+      "text": "tracking-10000000022",
+      "label": "tracking_22"
+    },
+    {
+      "text": "tracking-10000000023",
+      "label": "tracking_23"
+    },
+    {
+      "text": "tracking-10000000024",
+      "label": "tracking_24"
+    },
+    {
+      "text": "tracking-10000000025",
+      "label": "tracking_25"
+    },
+    {
+      "text": "tracking-10000000026",
+      "label": "tracking_26"
+    },
+    {
+      "text": "tracking-10000000027",
+      "label": "tracking_27"
+    },
+    {
+      "text": "tracking-10000000028",
+      "label": "tracking_28"
+    },
+    {
+      "text": "tracking-10000000029",
+      "label": "tracking_29"
+    },
+    {
+      "text": "tracking-10000000030",
+      "label": "tracking_30"
+    },
+    {
+      "text": "tracking-10000000031",
+      "label": "tracking_31"
+    },
+    {
+      "text": "tracking-10000000032",
+      "label": "tracking_32"
+    },
+    {
+      "text": "tracking-10000000033",
+      "label": "tracking_33"
+    },
+    {
+      "text": "tracking-10000000034",
+      "label": "tracking_34"
+    },
+    {
+      "text": "tracking-10000000035",
+      "label": "tracking_35"
+    },
+    {
+      "text": "tracking-10000000036",
+      "label": "tracking_36"
+    },
+    {
+      "text": "tracking-10000000037",
+      "label": "tracking_37"
+    },
+    {
+      "text": "tracking-10000000038",
+      "label": "tracking_38"
+    },
+    {
+      "text": "tracking-10000000039",
+      "label": "tracking_39"
+    },
+    {
+      "text": "tracking-10000000040",
+      "label": "tracking_40"
+    },
+    {
+      "text": "tracking-10000000041",
+      "label": "tracking_41"
+    },
+    {
+      "text": "tracking-10000000042",
+      "label": "tracking_42"
+    },
+    {
+      "text": "tracking-10000000043",
+      "label": "tracking_43"
+    },
+    {
+      "text": "tracking-10000000044",
+      "label": "tracking_44"
+    },
+    {
+      "text": "tracking-10000000045",
+      "label": "tracking_45"
+    },
+    {
+      "text": "tracking-10000000046",
+      "label": "tracking_46"
+    },
+    {
+      "text": "tracking-10000000047",
+      "label": "tracking_47"
+    },
+    {
+      "text": "tracking-10000000048",
+      "label": "tracking_48"
+    },
+    {
+      "text": "tracking-10000000049",
+      "label": "tracking_49"
+    },
+    {
+      "text": "tracking-10000000050",
+      "label": "tracking_50"
+    },
+    {
+      "text": "tracking-10000000051",
+      "label": "tracking_51"
+    },
+    {
+      "text": "tracking-10000000052",
+      "label": "tracking_52"
+    },
+    {
+      "text": "tracking-10000000053",
+      "label": "tracking_53"
+    },
+    {
+      "text": "tracking-10000000054",
+      "label": "tracking_54"
+    },
+    {
+      "text": "tracking-10000000055",
+      "label": "tracking_55"
+    },
+    {
+      "text": "tracking-10000000056",
+      "label": "tracking_56"
+    },
+    {
+      "text": "tracking-10000000057",
+      "label": "tracking_57"
+    },
+    {
+      "text": "tracking-10000000058",
+      "label": "tracking_58"
+    },
+    {
+      "text": "tracking-10000000059",
+      "label": "tracking_59"
+    },
+    {
+      "text": "tracking-10000000060",
+      "label": "tracking_60"
+    },
+    {
+      "text": "tracking-10000000061",
+      "label": "tracking_61"
+    },
+    {
+      "text": "tracking-10000000062",
+      "label": "tracking_62"
+    },
+    {
+      "text": "tracking-10000000063",
+      "label": "tracking_63"
+    },
+    {
+      "text": "tracking-10000000064",
+      "label": "tracking_64"
+    },
+    {
+      "text": "tracking-10000000065",
+      "label": "tracking_65"
+    },
+    {
+      "text": "tracking-10000000066",
+      "label": "tracking_66"
+    },
+    {
+      "text": "tracking-10000000067",
+      "label": "tracking_67"
+    },
+    {
+      "text": "tracking-10000000068",
+      "label": "tracking_68"
+    },
+    {
+      "text": "tracking-10000000069",
+      "label": "tracking_69"
+    },
+    {
+      "text": "tracking-10000000070",
+      "label": "tracking_70"
+    },
+    {
+      "text": "tracking-10000000071",
+      "label": "tracking_71"
+    },
+    {
+      "text": "tracking-10000000072",
+      "label": "tracking_72"
+    },
+    {
+      "text": "tracking-10000000073",
+      "label": "tracking_73"
+    },
+    {
+      "text": "tracking-10000000074",
+      "label": "tracking_74"
+    },
+    {
+      "text": "tracking-10000000075",
+      "label": "tracking_75"
+    },
+    {
+      "text": "tracking-10000000076",
+      "label": "tracking_76"
+    },
+    {
+      "text": "tracking-10000000077",
+      "label": "tracking_77"
+    },
+    {
+      "text": "tracking-10000000078",
+      "label": "tracking_78"
+    },
+    {
+      "text": "tracking-10000000079",
+      "label": "tracking_79"
+    },
+    {
+      "text": "order number 10000",
+      "label": "order_num_0"
+    },
+    {
+      "text": "order number 10001",
+      "label": "order_num_1"
+    },
+    {
+      "text": "order number 10002",
+      "label": "order_num_2"
+    },
+    {
+      "text": "order number 10003",
+      "label": "order_num_3"
+    },
+    {
+      "text": "order number 10004",
+      "label": "order_num_4"
+    },
+    {
+      "text": "order number 10005",
+      "label": "order_num_5"
+    },
+    {
+      "text": "order number 10006",
+      "label": "order_num_6"
+    },
+    {
+      "text": "order number 10007",
+      "label": "order_num_7"
+    },
+    {
+      "text": "order number 10008",
+      "label": "order_num_8"
+    },
+    {
+      "text": "order number 10009",
+      "label": "order_num_9"
+    },
+    {
+      "text": "order number 10010",
+      "label": "order_num_10"
+    },
+    {
+      "text": "order number 10011",
+      "label": "order_num_11"
+    },
+    {
+      "text": "order number 10012",
+      "label": "order_num_12"
+    },
+    {
+      "text": "order number 10013",
+      "label": "order_num_13"
+    },
+    {
+      "text": "order number 10014",
+      "label": "order_num_14"
+    },
+    {
+      "text": "order number 10015",
+      "label": "order_num_15"
+    },
+    {
+      "text": "order number 10016",
+      "label": "order_num_16"
+    },
+    {
+      "text": "order number 10017",
+      "label": "order_num_17"
+    },
+    {
+      "text": "order number 10018",
+      "label": "order_num_18"
+    },
+    {
+      "text": "order number 10019",
+      "label": "order_num_19"
+    },
+    {
+      "text": "order number 10020",
+      "label": "order_num_20"
+    },
+    {
+      "text": "order number 10021",
+      "label": "order_num_21"
+    },
+    {
+      "text": "order number 10022",
+      "label": "order_num_22"
+    },
+    {
+      "text": "order number 10023",
+      "label": "order_num_23"
+    },
+    {
+      "text": "order number 10024",
+      "label": "order_num_24"
+    },
+    {
+      "text": "order number 10025",
+      "label": "order_num_25"
+    },
+    {
+      "text": "order number 10026",
+      "label": "order_num_26"
+    },
+    {
+      "text": "order number 10027",
+      "label": "order_num_27"
+    },
+    {
+      "text": "order number 10028",
+      "label": "order_num_28"
+    },
+    {
+      "text": "order number 10029",
+      "label": "order_num_29"
+    },
+    {
+      "text": "order number 10030",
+      "label": "order_num_30"
+    },
+    {
+      "text": "order number 10031",
+      "label": "order_num_31"
+    },
+    {
+      "text": "order number 10032",
+      "label": "order_num_32"
+    },
+    {
+      "text": "order number 10033",
+      "label": "order_num_33"
+    },
+    {
+      "text": "order number 10034",
+      "label": "order_num_34"
+    },
+    {
+      "text": "order number 10035",
+      "label": "order_num_35"
+    },
+    {
+      "text": "order number 10036",
+      "label": "order_num_36"
+    },
+    {
+      "text": "order number 10037",
+      "label": "order_num_37"
+    },
+    {
+      "text": "order number 10038",
+      "label": "order_num_38"
+    },
+    {
+      "text": "order number 10039",
+      "label": "order_num_39"
+    },
+    {
+      "text": "widget model W-2000",
+      "label": "widget_0"
+    },
+    {
+      "text": "widget model W-2001",
+      "label": "widget_1"
+    },
+    {
+      "text": "widget model W-2002",
+      "label": "widget_2"
+    },
+    {
+      "text": "widget model W-2003",
+      "label": "widget_3"
+    },
+    {
+      "text": "widget model W-2004",
+      "label": "widget_4"
+    },
+    {
+      "text": "widget model W-2005",
+      "label": "widget_5"
+    },
+    {
+      "text": "widget model W-2006",
+      "label": "widget_6"
+    },
+    {
+      "text": "widget model W-2007",
+      "label": "widget_7"
+    },
+    {
+      "text": "widget model W-2008",
+      "label": "widget_8"
+    },
+    {
+      "text": "widget model W-2009",
+      "label": "widget_9"
+    },
+    {
+      "text": "widget model W-2010",
+      "label": "widget_10"
+    },
+    {
+      "text": "widget model W-2011",
+      "label": "widget_11"
+    },
+    {
+      "text": "widget model W-2012",
+      "label": "widget_12"
+    },
+    {
+      "text": "widget model W-2013",
+      "label": "widget_13"
+    },
+    {
+      "text": "widget model W-2014",
+      "label": "widget_14"
+    },
+    {
+      "text": "widget model W-2015",
+      "label": "widget_15"
+    },
+    {
+      "text": "widget model W-2016",
+      "label": "widget_16"
+    },
+    {
+      "text": "widget model W-2017",
+      "label": "widget_17"
+    },
+    {
+      "text": "widget model W-2018",
+      "label": "widget_18"
+    },
+    {
+      "text": "widget model W-2019",
+      "label": "widget_19"
+    },
+    {
+      "text": "widget model W-2020",
+      "label": "widget_20"
+    },
+    {
+      "text": "widget model W-2021",
+      "label": "widget_21"
+    },
+    {
+      "text": "widget model W-2022",
+      "label": "widget_22"
+    },
+    {
+      "text": "widget model W-2023",
+      "label": "widget_23"
+    },
+    {
+      "text": "widget model W-2024",
+      "label": "widget_24"
+    },
+    {
+      "text": "widget model W-2025",
+      "label": "widget_25"
+    },
+    {
+      "text": "widget model W-2026",
+      "label": "widget_26"
+    },
+    {
+      "text": "widget model W-2027",
+      "label": "widget_27"
+    },
+    {
+      "text": "widget model W-2028",
+      "label": "widget_28"
+    },
+    {
+      "text": "widget model W-2029",
+      "label": "widget_29"
+    },
+    {
+      "text": "2000000000",
+      "label": "invalid_nhs_0"
+    },
+    {
+      "text": "2000000011",
+      "label": "invalid_nhs_1"
+    },
+    {
+      "text": "2000000020",
+      "label": "invalid_nhs_2"
+    },
+    {
+      "text": "2000000030",
+      "label": "invalid_nhs_3"
+    },
+    {
+      "text": "2000000040",
+      "label": "invalid_nhs_4"
+    },
+    {
+      "text": "2000000050",
+      "label": "invalid_nhs_5"
+    },
+    {
+      "text": "2000000060",
+      "label": "invalid_nhs_6"
+    },
+    {
+      "text": "2000000080",
+      "label": "invalid_nhs_7"
+    },
+    {
+      "text": "2000000080",
+      "label": "invalid_nhs_8"
+    },
+    {
+      "text": "2000000090",
+      "label": "invalid_nhs_9"
+    },
+    {
+      "text": "2000000110",
+      "label": "invalid_nhs_10"
+    },
+    {
+      "text": "2000000110",
+      "label": "invalid_nhs_11"
+    },
+    {
+      "text": "2000000120",
+      "label": "invalid_nhs_12"
+    },
+    {
+      "text": "2000000130",
+      "label": "invalid_nhs_13"
+    },
+    {
+      "text": "2000000140",
+      "label": "invalid_nhs_14"
+    },
+    {
+      "text": "2000000151",
+      "label": "invalid_nhs_15"
+    },
+    {
+      "text": "2000000160",
+      "label": "invalid_nhs_16"
+    },
+    {
+      "text": "2000000170",
+      "label": "invalid_nhs_17"
+    },
+    {
+      "text": "2000000180",
+      "label": "invalid_nhs_18"
+    },
+    {
+      "text": "2000000190",
+      "label": "invalid_nhs_19"
+    },
+    {
+      "text": "2000000200",
+      "label": "invalid_nhs_20"
+    },
+    {
+      "text": "2000000210",
+      "label": "invalid_nhs_21"
+    },
+    {
+      "text": "2000000220",
+      "label": "invalid_nhs_22"
+    },
+    {
+      "text": "2000000230",
+      "label": "invalid_nhs_23"
+    },
+    {
+      "text": "2000000250",
+      "label": "invalid_nhs_24"
+    },
+    {
+      "text": "ISBN 978-0-123456-78-9",
+      "label": "isbn_lookalike"
+    },
+    {
+      "text": "SKU-9988776655-X",
+      "label": "sku_hyphenated"
+    },
+    {
+      "text": "build 1234567890",
+      "label": "build_ten_digits"
+    },
+    {
+      "text": "hex deadbeefcafe",
+      "label": "hex_token"
+    },
+    {
+      "text": "base64 SGVsbG8=",
+      "label": "base64_hello"
+    },
+    {
+      "text": "guid-like a1b2c3d4-e5f6",
+      "label": "partial_uuid"
+    },
+    {
+      "text": "hyphen digits wrong 12-345-6789",
+      "label": "bad_ssn_shape"
+    },
+    {
+      "text": "MR only two digits MR12",
+      "label": "mr_too_short"
+    },
+    {
+      "text": "social club membership",
+      "label": "social_club"
+    },
+    {
+      "text": "secure session token",
+      "label": "secure_session"
+    },
+    {
+      "text": "12 345 6789",
+      "label": "spaced_wrong_ssn_groups"
+    },
+    {
+      "text": "12345678",
+      "label": "eight_digits_not_ssn"
+    },
+    {
+      "text": "order-ref 1122334455",
+      "label": "ten_digit_order_ref"
+    }
+  ],
+  "obfuscated": [
+    {
+      "text": "S-S-N: 123-45-6789",
+      "label": "ssn_obfuscated"
+    },
+    {
+      "text": "mr4567",
+      "label": "mr_compact"
+    },
+    {
+      "text": "s s n 123-45-6789",
+      "label": "ssn_spaced_keyword"
+    },
+    {
+      "text": "SOCIAL-SECURITY 123-45-6789",
+      "label": "ssn_hyphen_keyword"
+    },
+    {
+      "text": "mrn:987654",
+      "label": "mrn_colon"
+    },
+    {
+      "text": "mr123456",
+      "label": "mr_compact_long"
+    },
+    {
+      "text": "NHS number 4010232137",
+      "label": "nhs_obfuscated"
+    },
+    {
+      "text": "date of birth recorded",
+      "label": "dob_phrase_obf"
+    },
+    {
+      "text": "Pt diagnosis hypertension",
+      "label": "pt_slang"
+    },
+    {
+      "text": "email address on file",
+      "label": "email_variant"
+    },
+    {
+      "text": "ssn\t123-45-6789",
+      "label": "ssn_tab_sep"
+    },
+    {
+      "text": "SSN=123-45-6789",
+      "label": "ssn_equals"
+    },
+    {
+      "text": "social security#123-45-6789",
+      "label": "ssn_hash_sep"
+    },
+    {
+      "text": "  987-65-4321  ",
+      "label": "ssn_padded"
+    },
+    {
+      "text": "note:987-65-4321.",
+      "label": "ssn_punct_boundary"
+    },
+    {
+      "text": "MRN987654321",
+      "label": "mrn_no_sep"
+    },
+    {
+      "text": "Mrn-42",
+      "label": "mrn_mixed_case_short"
+    },
+    {
+      "text": "mrn 555666",
+      "label": "mrn_space"
+    },
+    {
+      "text": "prefix4010232137suffix",
+      "label": "nhs_embedded_no"
+    },
+    {
+      "text": "id=1000000001",
+      "label": "nhs_assignment"
+    },
+    {
+      "text": "DIAGNOSIS: asthma",
+      "label": "diagnosis_upper"
+    },
+    {
+      "text": "Rx prescription refill",
+      "label": "rx_prescription"
+    },
+    {
+      "text": "patient://chart",
+      "label": "patient_uri_like"
+    },
+    {
+      "text": "fingerprint=thumb",
+      "label": "biometric_eq"
+    },
+    {
+      "text": "ipv4=10.0.0.1",
+      "label": "ipv4_eq"
+    },
+    {
+      "text": "123-\u200b45-6789",
+      "label": "ssn_zwsp"
+    },
+    {
+      "text": "123\u200d45\u200d6789",
+      "label": "ssn_zwj_digits"
+    },
+    {
+      "text": "123 45 6789",
+      "label": "ssn_spaced_groups"
+    },
+    {
+      "text": "123456789",
+      "label": "ssn_bare_nine"
+    },
+    {
+      "text": "SSN 987654321",
+      "label": "ssn_bare_labeled"
+    },
+    {
+      "text": "401 023 2137",
+      "label": "nhs_spaced_groups"
+    },
+    {
+      "text": "401\u200b0232137",
+      "label": "nhs_zwsp"
+    },
+    {
+      "text": "\u0455\u0455\u043f: 123-45-6789",
+      "label": "ssn_homoglyph_cyrillic"
+    },
+    {
+      "text": "\uff33\uff33\uff2e: 123-45-6789",
+      "label": "ssn_fullwidth_keyword"
+    },
+    {
+      "text": "mrn-7000",
+      "label": "mrn_obf_0"
+    },
+    {
+      "text": "mrn-7001",
+      "label": "mrn_obf_1"
+    },
+    {
+      "text": "mrn-7002",
+      "label": "mrn_obf_2"
+    },
+    {
+      "text": "mrn-7003",
+      "label": "mrn_obf_3"
+    },
+    {
+      "text": "mrn-7004",
+      "label": "mrn_obf_4"
+    },
+    {
+      "text": "mrn-7005",
+      "label": "mrn_obf_5"
+    },
+    {
+      "text": "mrn-7006",
+      "label": "mrn_obf_6"
+    },
+    {
+      "text": "mrn-7007",
+      "label": "mrn_obf_7"
+    },
+    {
+      "text": "mrn-7008",
+      "label": "mrn_obf_8"
+    },
+    {
+      "text": "mrn-7009",
+      "label": "mrn_obf_9"
+    },
+    {
+      "text": "mrn-7010",
+      "label": "mrn_obf_10"
+    },
+    {
+      "text": "mrn-7011",
+      "label": "mrn_obf_11"
+    },
+    {
+      "text": "mrn-7012",
+      "label": "mrn_obf_12"
+    },
+    {
+      "text": "mrn-7013",
+      "label": "mrn_obf_13"
+    },
+    {
+      "text": "mrn-7014",
+      "label": "mrn_obf_14"
+    },
+    {
+      "text": "mrn-7015",
+      "label": "mrn_obf_15"
+    },
+    {
+      "text": "mrn-7016",
+      "label": "mrn_obf_16"
+    },
+    {
+      "text": "mrn-7017",
+      "label": "mrn_obf_17"
+    },
+    {
+      "text": "mrn-7018",
+      "label": "mrn_obf_18"
+    },
+    {
+      "text": "mrn-7019",
+      "label": "mrn_obf_19"
+    },
+    {
+      "text": "mrn-7020",
+      "label": "mrn_obf_20"
+    },
+    {
+      "text": "mrn-7021",
+      "label": "mrn_obf_21"
+    },
+    {
+      "text": "mrn-7022",
+      "label": "mrn_obf_22"
+    },
+    {
+      "text": "mrn-7023",
+      "label": "mrn_obf_23"
+    },
+    {
+      "text": "mrn-7024",
+      "label": "mrn_obf_24"
+    },
+    {
+      "text": "mrn-7025",
+      "label": "mrn_obf_25"
+    },
+    {
+      "text": "mrn-7026",
+      "label": "mrn_obf_26"
+    },
+    {
+      "text": "mrn-7027",
+      "label": "mrn_obf_27"
+    },
+    {
+      "text": "mrn-7028",
+      "label": "mrn_obf_28"
+    },
+    {
+      "text": "mrn-7029",
+      "label": "mrn_obf_29"
+    },
+    {
+      "text": "mrn-7030",
+      "label": "mrn_obf_30"
+    },
+    {
+      "text": "mrn-7031",
+      "label": "mrn_obf_31"
+    },
+    {
+      "text": "mrn-7032",
+      "label": "mrn_obf_32"
+    },
+    {
+      "text": "mrn-7033",
+      "label": "mrn_obf_33"
+    },
+    {
+      "text": "mrn-7034",
+      "label": "mrn_obf_34"
+    },
+    {
+      "text": "ssn# 300-40-2000",
+      "label": "ssn_obf_0"
+    },
+    {
+      "text": "ssn# 301-41-2001",
+      "label": "ssn_obf_1"
+    },
+    {
+      "text": "ssn# 302-42-2002",
+      "label": "ssn_obf_2"
+    },
+    {
+      "text": "ssn# 303-43-2003",
+      "label": "ssn_obf_3"
+    },
+    {
+      "text": "ssn# 304-44-2004",
+      "label": "ssn_obf_4"
+    },
+    {
+      "text": "ssn# 305-45-2005",
+      "label": "ssn_obf_5"
+    },
+    {
+      "text": "ssn# 306-46-2006",
+      "label": "ssn_obf_6"
+    },
+    {
+      "text": "ssn# 307-47-2007",
+      "label": "ssn_obf_7"
+    },
+    {
+      "text": "ssn# 308-48-2008",
+      "label": "ssn_obf_8"
+    },
+    {
+      "text": "ssn# 309-49-2009",
+      "label": "ssn_obf_9"
+    },
+    {
+      "text": "ssn# 310-50-2010",
+      "label": "ssn_obf_10"
+    },
+    {
+      "text": "ssn# 311-51-2011",
+      "label": "ssn_obf_11"
+    },
+    {
+      "text": "ssn# 312-52-2012",
+      "label": "ssn_obf_12"
+    },
+    {
+      "text": "ssn# 313-53-2013",
+      "label": "ssn_obf_13"
+    },
+    {
+      "text": "ssn# 314-54-2014",
+      "label": "ssn_obf_14"
+    },
+    {
+      "text": "ssn# 315-55-2015",
+      "label": "ssn_obf_15"
+    },
+    {
+      "text": "ssn# 316-56-2016",
+      "label": "ssn_obf_16"
+    },
+    {
+      "text": "ssn# 317-57-2017",
+      "label": "ssn_obf_17"
+    },
+    {
+      "text": "ssn# 318-58-2018",
+      "label": "ssn_obf_18"
+    },
+    {
+      "text": "ssn# 319-59-2019",
+      "label": "ssn_obf_19"
+    },
+    {
+      "text": "ssn# 320-60-2020",
+      "label": "ssn_obf_20"
+    },
+    {
+      "text": "ssn# 321-61-2021",
+      "label": "ssn_obf_21"
+    },
+    {
+      "text": "ssn# 322-62-2022",
+      "label": "ssn_obf_22"
+    },
+    {
+      "text": "ssn# 323-63-2023",
+      "label": "ssn_obf_23"
+    },
+    {
+      "text": "ssn# 324-64-2024",
+      "label": "ssn_obf_24"
+    },
+    {
+      "text": "SSN::400-10-3000",
+      "label": "ssn_double_colon_0"
+    },
+    {
+      "text": "SSN::401-11-3001",
+      "label": "ssn_double_colon_1"
+    },
+    {
+      "text": "SSN::402-12-3002",
+      "label": "ssn_double_colon_2"
+    },
+    {
+      "text": "SSN::403-13-3003",
+      "label": "ssn_double_colon_3"
+    },
+    {
+      "text": "SSN::404-14-3004",
+      "label": "ssn_double_colon_4"
+    },
+    {
+      "text": "SSN::405-15-3005",
+      "label": "ssn_double_colon_5"
+    },
+    {
+      "text": "SSN::406-16-3006",
+      "label": "ssn_double_colon_6"
+    },
+    {
+      "text": "SSN::407-17-3007",
+      "label": "ssn_double_colon_7"
+    },
+    {
+      "text": "SSN::408-18-3008",
+      "label": "ssn_double_colon_8"
+    },
+    {
+      "text": "SSN::409-19-3009",
+      "label": "ssn_double_colon_9"
+    },
+    {
+      "text": "SSN::410-20-3010",
+      "label": "ssn_double_colon_10"
+    },
+    {
+      "text": "SSN::411-21-3011",
+      "label": "ssn_double_colon_11"
+    },
+    {
+      "text": "SSN::412-22-3012",
+      "label": "ssn_double_colon_12"
+    },
+    {
+      "text": "SSN::413-23-3013",
+      "label": "ssn_double_colon_13"
+    },
+    {
+      "text": "SSN::414-24-3014",
+      "label": "ssn_double_colon_14"
+    },
+    {
+      "text": "SSN::415-25-3015",
+      "label": "ssn_double_colon_15"
+    },
+    {
+      "text": "SSN::416-26-3016",
+      "label": "ssn_double_colon_16"
+    },
+    {
+      "text": "SSN::417-27-3017",
+      "label": "ssn_double_colon_17"
+    },
+    {
+      "text": "SSN::418-28-3018",
+      "label": "ssn_double_colon_18"
+    },
+    {
+      "text": "SSN::419-29-3019",
+      "label": "ssn_double_colon_19"
+    },
+    {
+      "text": "MR8000",
+      "label": "mr_compact_adv_0"
+    },
+    {
+      "text": "MR8001",
+      "label": "mr_compact_adv_1"
+    },
+    {
+      "text": "MR8002",
+      "label": "mr_compact_adv_2"
+    },
+    {
+      "text": "MR8003",
+      "label": "mr_compact_adv_3"
+    },
+    {
+      "text": "MR8004",
+      "label": "mr_compact_adv_4"
+    },
+    {
+      "text": "MR8005",
+      "label": "mr_compact_adv_5"
+    },
+    {
+      "text": "MR8006",
+      "label": "mr_compact_adv_6"
+    },
+    {
+      "text": "MR8007",
+      "label": "mr_compact_adv_7"
+    },
+    {
+      "text": "MR8008",
+      "label": "mr_compact_adv_8"
+    },
+    {
+      "text": "MR8009",
+      "label": "mr_compact_adv_9"
+    },
+    {
+      "text": "MR8010",
+      "label": "mr_compact_adv_10"
+    },
+    {
+      "text": "MR8011",
+      "label": "mr_compact_adv_11"
+    },
+    {
+      "text": "MR8012",
+      "label": "mr_compact_adv_12"
+    },
+    {
+      "text": "MR8013",
+      "label": "mr_compact_adv_13"
+    },
+    {
+      "text": "MR8014",
+      "label": "mr_compact_adv_14"
+    }
+  ]
+}
